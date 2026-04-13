@@ -10,16 +10,16 @@ todos:
     status: completed
   - id: create-branches
     content: Create develop branch + 8 tool/* branches from develop, push all to GitHub
-    status: in_progress
+    status: completed
   - id: branch-protection
     content: Set GitHub branch protection rules on main and develop (require PR + review before merge)
-    status: pending
+    status: completed
   - id: add-collaborators
     content: Add team members as collaborators on LPL-WEB-APPS-ORG/lpl-sop-portal with Write access
-    status: pending
+    status: completed
   - id: contributing-guide
     content: Create CONTRIBUTING.md with branch workflow guide for team members
-    status: pending
+    status: completed
 isProject: false
 ---
 
