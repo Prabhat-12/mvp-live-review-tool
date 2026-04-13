@@ -1,7 +1,7 @@
-import React from "react";
 import { NavigationSection } from "../SopHome/sections/NavigationSection/NavigationSection";
 import { StatusUpdateSection } from "./sections/StatusUpdateSection/StatusUpdateSection";
 import { useNavigation } from "../../contexts/NavigationContext";
+import { Breadcrumb } from "../../components/Breadcrumb";
 
 export const StatusUpdateTool = (): JSX.Element => {
   const { isCollapsed, setIsCollapsed } = useNavigation();
@@ -20,8 +20,24 @@ export const StatusUpdateTool = (): JSX.Element => {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <NavigationSection isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed(!isCollapsed)} />
-        <StatusUpdateSection />
+        <NavigationSection
+          isCollapsed={isCollapsed}
+          onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+        />
+
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <div className="px-6 py-2.5 border-b border-slate-100 flex-shrink-0">
+            <Breadcrumb
+              items={[
+                { label: "System Tools", path: "/system-tools" },
+                { label: "Status Update Tool" },
+              ]}
+            />
+          </div>
+          <div className="flex-1 overflow-hidden">
+            <StatusUpdateSection />
+          </div>
+        </div>
       </div>
     </div>
   );

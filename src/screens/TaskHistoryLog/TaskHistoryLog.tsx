@@ -1,9 +1,9 @@
-import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { NavigationSection } from "../SopHome/sections/NavigationSection/NavigationSection";
 import { TaskListSection } from "./sections/TaskListSection/TaskListSection";
 import { TaskTimelineSection } from "./sections/TaskTimelineSection/TaskTimelineSection";
 import { useNavigation } from "../../contexts/NavigationContext";
+import { Breadcrumb } from "../../components/Breadcrumb";
 
 export const TaskHistoryLog = (): JSX.Element => {
   const { isCollapsed, setIsCollapsed } = useNavigation();
@@ -11,8 +11,8 @@ export const TaskHistoryLog = (): JSX.Element => {
   const navigate = useNavigate();
   const taskId = searchParams.get("taskId");
 
-  const handleTaskSelect = (taskId: string) => {
-    setSearchParams({ taskId });
+  const handleTaskSelect = (id: string) => {
+    setSearchParams({ taskId: id });
   };
 
   const handleBack = () => {
@@ -33,12 +33,28 @@ export const TaskHistoryLog = (): JSX.Element => {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <NavigationSection isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed(!isCollapsed)} />
-        {taskId ? (
-          <TaskTimelineSection taskId={taskId} onBack={handleBack} />
-        ) : (
-          <TaskListSection onTaskSelect={handleTaskSelect} />
-        )}
+        <NavigationSection
+          isCollapsed={isCollapsed}
+          onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+        />
+
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <div className="px-6 py-2.5 border-b border-slate-100 flex-shrink-0">
+            <Breadcrumb
+              items={[
+                { label: "System Tools", path: "/system-tools" },
+                { label: "Task History Log" },
+              ]}
+            />
+          </div>
+          <div className="flex-1 overflow-hidden">
+            {taskId ? (
+              <TaskTimelineSection taskId={taskId} onBack={handleBack} />
+            ) : (
+              <TaskListSection onTaskSelect={handleTaskSelect} />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
