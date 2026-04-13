@@ -1,0 +1,179 @@
+---
+description: OrbitfyVIEW design system — enforces brand colors, typography, spacing, component patterns, and motion rules for all UI work in this project.
+globs: **/*.tsx, **/*.ts, **/*.css
+alwaysApply: true
+---
+
+# Design System — LPL SOP Portal
+
+**Before making any UI change, consult the `/design` folder at the project root.**
+
+Reading order: `design/design.md` → `design/tokens.json` → `design/components.md` → `design/motion.md` → `design/dataviz.md`
+
+---
+
+## Colors
+
+- **Brand accent:** `amber-400` (`#fbbf24`) — primary CTAs, active nav, active pagination, chart bars
+- **Brand accent hover:** `amber-500` (`#f59e0b`)
+- **Page background:** `slate-100` (`#f1f5f9`)
+- **Surface/Card:** `bg-white`
+- **Surface muted:** `slate-50`
+- **Default border:** `border-slate-200`
+- **Primary text:** `text-slate-900`
+- **Body text:** `text-slate-700`
+- **Muted text:** `text-slate-500`
+
+Semantic:
+- Success: `bg-emerald-100 text-emerald-800`
+- Error: `bg-red-100 text-red-800`
+- Warning: `bg-amber-50 text-slate-800`
+- Under Review: `bg-blue-100 text-blue-800`
+
+**Never** use raw hex when a Tailwind token exists. **Never** mix amber with blue for CTAs.
+
+---
+
+## Typography
+
+- **Font:** Inter only (already loaded)
+- **Body:** `text-sm` (14px) — default for all body text
+- **Secondary:** `text-xs` (12px) — table cells, badges, labels
+- **Max in app shell:** `text-xl` — never go larger
+- **Headings:** `font-semibold`; body: `font-normal` or `font-medium`
+
+---
+
+## Spacing & Layout
+
+- Card padding: `p-3` or `p-4`
+- Standard gap: `gap-2` or `gap-3`
+- Table cells: `px-3 py-2`
+- Buttons (SM): `px-3 py-2 text-xs`; (XS): `px-2.5 py-1.5 text-xs`
+- Prefer `gap` over `margin` on flex/grid children
+
+---
+
+## Border & Shape
+
+- Cards/containers: `rounded-xl border border-slate-200 bg-white`
+- Interactive elements (buttons, inputs): `rounded-lg`
+- Status pills: `rounded-full`
+- Card shadow: `shadow-sm` max — never `shadow-md` or heavier on cards
+- Card hover: `hover:border-amber-300 hover:shadow-sm`
+
+---
+
+## Icons
+
+- Library: **lucide-react only**
+- Default size: `h-4 w-4` (16px)
+- **Always** set `strokeWidth={1.75}` on all Lucide icons
+- Default color: `text-slate-400` to `text-slate-600`
+- Active/on-accent: `text-slate-900`
+- Icon-only buttons **must** have `aria-label`
+
+---
+
+## Component Patterns
+
+### Primary Button
+```tsx
+<button className="rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-40">
+  Label
+</button>
+```
+
+### Secondary Button
+```tsx
+<button className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 hover:bg-slate-50">
+  Cancel
+</button>
+```
+
+### Input
+```tsx
+<input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300" />
+```
+
+### Card
+```tsx
+<div className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-amber-300 hover:shadow-sm">
+```
+
+### Status Pill
+```tsx
+<span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800">
+```
+
+### Pagination Active Page
+```tsx
+// Active: border-amber-400 bg-amber-400 text-slate-900
+// Inactive: border-slate-200 text-slate-700 hover:bg-slate-50
+```
+
+### Table
+```tsx
+// Container: rounded-lg border border-slate-200 overflow-x-auto
+// Header: bg-slate-50, font-semibold text-slate-800, px-3 py-2
+// Cell: border-b border-slate-100, px-3 py-2, text-sm text-slate-600
+// Row hover: hover:bg-slate-50/80
+```
+
+### Modal
+```tsx
+// Backdrop: fixed inset-0 z-50 flex items-center justify-center bg-black/50
+// Panel: w-full max-w-3xl rounded-xl bg-white shadow-xl
+// Header: px-5 py-4 border-b border-slate-200
+// Body: p-5 max-h-[60vh] overflow-auto
+// Footer: px-5 py-4 border-t border-slate-200 flex justify-end gap-2
+```
+
+### Tabs
+```tsx
+// Active: bg-amber-100 text-slate-900
+// Inactive: text-slate-600 hover:bg-slate-100
+```
+
+### Spinner
+```tsx
+<div className="h-8 w-8 animate-spin rounded-full border-b-2 border-amber-500" />
+```
+
+---
+
+## Motion
+
+- All interactive transitions: `transition` (implicit 150ms ease)
+- Layout transitions (sidebar): `transition-[grid-template-columns] duration-200`
+- Workflow/decorative: `duration-500`
+- Modals: currently instant — when adding animation use 200ms ease-out enter, 150ms ease-in exit
+- No Framer Motion — use Tailwind transitions and CSS only
+
+---
+
+## Charts (Recharts)
+
+- Bar fill: `#fbbf24` (amber-400)
+- Bar radius: `[3, 3, 0, 0]`
+- Grid: `stroke="#e2e8f0"` horizontal only, no vertical
+- Tick font: `10px`, fill `#475569`
+- Tooltip: `fontSize: 11, borderRadius: 6, border: '1px solid #e2e8f0'`
+- Empty state: `h-[120px] rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-500`
+
+---
+
+## Do's and Don'ts
+
+✅ Use `amber-400` for primary CTAs and active states  
+✅ Use `slate-*` for all structural UI  
+✅ Set `strokeWidth={1.75}` on all icons  
+✅ Use `rounded-xl` for cards, `rounded-lg` for controls  
+✅ Include `aria-label` on every icon-only button  
+
+❌ Don't use raw hex when a Tailwind class exists  
+❌ Don't use `shadow-md` or heavier on cards  
+❌ Don't use `red-500` for non-error UI  
+❌ Don't exceed `text-xl` inside the app shell  
+❌ Don't nest modals  
+❌ Don't mix `margin` and `gap` on the same container  
