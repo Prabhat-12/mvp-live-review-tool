@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Production deploy (main branch)
+[context.production]
+  command = "npm run build"
+
+# Staging deploy (develop branch)
+[context.develop]
+  command = "npm run build"
+
+# All branch deploys and deploy previews (PRs)
+[context.deploy-preview]
+  command = "npm run build"
+
+[context.branch-deploy]
+  command = "npm run build"
