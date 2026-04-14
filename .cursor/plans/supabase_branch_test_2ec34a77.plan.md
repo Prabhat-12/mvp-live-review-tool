@@ -13,7 +13,7 @@ todos:
     status: completed
   - id: test-branches
     content: Create test/base and test/feature branches from develop, push to GitHub
-    status: in_progress
+    status: completed
   - id: contributing-update
     content: Add Supabase local setup section to CONTRIBUTING.md
     status: completed
