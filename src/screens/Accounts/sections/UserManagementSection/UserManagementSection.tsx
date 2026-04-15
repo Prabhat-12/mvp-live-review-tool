@@ -1,5 +1,5 @@
 import { MoreVertical, Search, Trash2, UserCog } from "lucide-react";
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback } from "../../../../components/ui/avatar";
 import { Button } from "../../../../components/ui/button";
 import {

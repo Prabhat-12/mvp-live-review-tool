@@ -1,5 +1,4 @@
 import { Lock, Mail, User as UserIcon } from "lucide-react";
-import React from "react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Breadcrumb } from "../../components/Breadcrumb";
 import { Button } from "../../components/ui/button";

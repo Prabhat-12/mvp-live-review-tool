@@ -19,7 +19,7 @@ export const Breadcrumb = ({ items }: BreadcrumbProps): JSX.Element => {
         <React.Fragment key={index}>
           {item.path ? (
             <button
-              onClick={() => navigate(item.path)}
+              onClick={() => navigate(item.path!)}
               className="text-slate-500 hover:text-amber-400 transition-colors cursor-pointer"
             >
               {item.label}

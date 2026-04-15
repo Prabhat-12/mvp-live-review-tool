@@ -8,7 +8,6 @@ import {
   Users,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Button } from "../../../../components/ui/button";
 import { toolsRegistry } from "../../../../data/toolsRegistry";
 
 interface NavigationSectionProps {

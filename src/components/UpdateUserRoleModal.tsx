@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +28,7 @@ interface UpdateUserRoleModalProps {
 export const UpdateUserRoleModal = ({
   isOpen,
   onClose,
-  userName,
+  userName: _userName,
   userEmail,
   currentRole,
   hasNatSecAccess,

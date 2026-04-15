@@ -1,5 +1,5 @@
 import { CircleCheck as CheckCircleIcon, Circle as CircleIcon } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "../../../../components/ui/badge";
 import { Card, CardContent } from "../../../../components/ui/card";
 import { ScrollArea } from "../../../../components/ui/scroll-area";

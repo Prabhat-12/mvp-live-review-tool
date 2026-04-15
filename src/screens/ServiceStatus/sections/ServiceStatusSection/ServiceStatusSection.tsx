@@ -1,5 +1,4 @@
 import { CircleCheck as CheckCircle } from "lucide-react";
-import React from "react";
 import { Badge } from "../../../../components/ui/badge";
 import { Card, CardContent } from "../../../../components/ui/card";
 import { ScrollArea } from "../../../../components/ui/scroll-area";

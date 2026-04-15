@@ -1,4 +1,3 @@
-import React from "react";
 import { NavigationSection } from "./sections/NavigationSection/NavigationSection";
 import { OverviewSection } from "./sections/OverviewSection/OverviewSection";
 import { useNavigation } from "../../contexts/NavigationContext";

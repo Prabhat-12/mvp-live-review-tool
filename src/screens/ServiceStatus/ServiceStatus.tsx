@@ -1,4 +1,3 @@
-import React from "react";
 import { NavigationSection } from "../SopHome/sections/NavigationSection/NavigationSection";
 import { ServiceStatusSection } from "./sections/ServiceStatusSection/ServiceStatusSection";
 import { useNavigation } from "../../contexts/NavigationContext";

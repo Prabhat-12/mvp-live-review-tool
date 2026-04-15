@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 const env = import.meta.env.VITE_APP_ENV as string | undefined;
 
 const config: Record<string, { label: string; className: string }> = {
