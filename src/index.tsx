@@ -34,32 +34,69 @@ function AuthCallbackWrapper() {
     const code = params.get("code");
     const errorParam = params.get("error");
     const errorDescription = params.get("error_description");
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const hashAccessToken = hashParams.get("access_token");
+
+    // #region agent log
+    const _dbgCallbackData = { hasCode: Boolean(code), hasHashToken: Boolean(hashAccessToken), hasError: Boolean(errorParam), search: window.location.search.slice(0, 50), hash: window.location.hash.slice(0, 30) };
+    console.warn("[DEBUG a57fdd] AuthCallbackWrapper:", _dbgCallbackData);
+    fetch('http://127.0.0.1:7254/ingest/4fb4882f-ec72-4bce-b37f-71747f86c432',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'a57fdd'},body:JSON.stringify({sessionId:'a57fdd',location:'index.tsx:callback',message:'AuthCallbackWrapper url state',data:_dbgCallbackData,hypothesisId:'H-F',timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
 
     if (errorParam) {
       setError(errorDescription || errorParam);
       return;
     }
 
+    const applyDomainCheck = (email: string): boolean => {
+      if (!email.endsWith(LPL_DOMAIN)) {
+        supabase.auth.signOut();
+        setError(
+          "Access is restricted to LPL team members. Please use your @littleplace.com Google account.",
+        );
+        return false;
+      }
+      return true;
+    };
+
     if (code) {
+      // PKCE flow — exchange code for session
       supabase.auth.exchangeCodeForSession(code).then(({ data, error: exchangeError }) => {
         if (exchangeError) {
           setError(exchangeError.message);
           return;
         }
-
         const email = data?.user?.email ?? "";
-        if (!email.endsWith(LPL_DOMAIN)) {
-          supabase.auth.signOut();
-          setError(
-            "Access is restricted to LPL team members. Please use your @littleplace.com Google account.",
-          );
-          return;
+        if (applyDomainCheck(email)) {
+          window.location.replace("/");
         }
-
-        window.location.replace("/");
+      });
+    } else if (hashAccessToken) {
+      // Implicit flow — token already in hash; Supabase client processes it via detectSessionInUrl
+      // Listen for SIGNED_IN rather than polling getSession to avoid a race condition
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        // #region agent log
+        console.warn("[DEBUG a57fdd] onAuthStateChange (implicit flow):", { event, hasSession: Boolean(session), email: session?.user?.email ?? null });
+        fetch('http://127.0.0.1:7254/ingest/4fb4882f-ec72-4bce-b37f-71747f86c432',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'a57fdd'},body:JSON.stringify({sessionId:'a57fdd',location:'index.tsx:onAuthStateChange',message:'implicit flow auth state change',data:{event,hasSession:Boolean(session),emailDomain:session?.user?.email?.split('@')[1]??null},hypothesisId:'H-F',timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+        if (event === "SIGNED_IN" && session?.user) {
+          subscription.unsubscribe();
+          const email = session.user.email ?? "";
+          if (applyDomainCheck(email)) {
+            window.location.replace("/");
+          }
+        } else if (event === "INITIAL_SESSION" && !session) {
+          subscription.unsubscribe();
+          window.location.replace("/login");
+        }
       });
     } else {
+      // No code, no hash token — check for an existing session (e.g. page refresh)
       supabase.auth.getSession().then(({ data: { session } }) => {
+        // #region agent log
+        console.warn("[DEBUG a57fdd] getSession (no-token fallback):", { hasSession: Boolean(session) });
+        fetch('http://127.0.0.1:7254/ingest/4fb4882f-ec72-4bce-b37f-71747f86c432',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'a57fdd'},body:JSON.stringify({sessionId:'a57fdd',location:'index.tsx:getSession',message:'no-token fallback getSession result',data:{hasSession:Boolean(session)},hypothesisId:'H-F',timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
         if (session) {
           window.location.replace("/");
         } else {
