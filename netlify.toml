@@ -12,16 +12,42 @@
   status = 200
 
 # Production deploy (main branch)
+# VITE_APP_ENV=production hides the badge entirely — clean UI for stakeholders.
 [context.production]
   command = "npm run build"
 
-# Staging deploy (develop branch)
+[context.production.environment]
+  VITE_APP_ENV = "production"
+  VITE_DB_ENV = "main"
+
+# Staging deploy (staging branch)
+[context.staging]
+  command = "npm run build"
+
+[context.staging.environment]
+  VITE_APP_ENV = "staging"
+  VITE_DB_ENV = "staging"
+
+# Develop deploy (develop branch)
 [context.develop]
   command = "npm run build"
 
-# All branch deploys and deploy previews (PRs)
+[context.develop.environment]
+  VITE_APP_ENV = "develop"
+  VITE_DB_ENV = "develop"
+
+# PR preview deploys — Supabase auto-creates an isolated preview database
 [context.deploy-preview]
   command = "npm run build"
 
+[context.deploy-preview.environment]
+  VITE_APP_ENV = "preview"
+  VITE_DB_ENV = "preview"
+
+# Tool / feature branch deploys (branch-deploy context covers all non-persistent branches)
 [context.branch-deploy]
   command = "npm run build"
+
+[context.branch-deploy.environment]
+  VITE_APP_ENV = "branch"
+  VITE_DB_ENV = "preview"

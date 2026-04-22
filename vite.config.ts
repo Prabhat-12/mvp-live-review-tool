@@ -17,6 +17,13 @@ export default defineConfig({
       plugins: [tailwind()],
     },
   },
+  // Forward Netlify's build-time env vars to the browser bundle.
+  // process.env.BRANCH is the git branch name set automatically by Netlify
+  // (e.g. "main", "develop", "tool/an/orbitfy-prepstream"). It is empty
+  // when running locally, which causes the badge to fall back to VITE_APP_ENV.
+  define: {
+    __NETLIFY_BRANCH__: JSON.stringify(process.env.BRANCH ?? ""),
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

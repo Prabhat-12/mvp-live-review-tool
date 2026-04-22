@@ -1,6 +1,12 @@
-# Contributing to the LPL SOP Portal
+# Contributing to the SpaceStation - LPL's Operations Portal
 
 This guide is everything you need to work on your assigned tool. Read it once before you start — it covers setup, daily workflow, database changes, testing, and how to open a PR.
+
+## Basics
+
+- Right now this SpaceStation application is hosted on **Netlify** (hosting as a service) with database on **Supabase** (database as a service). 
+- Code is stored on **GitHub** - LPL's Code Repository
+- It is mandatory to develop new functionality and features using Cursor or Cusrosr Code. In case there is an exception needed, please speak to Gaurav B.
 
 ---
 
@@ -9,12 +15,12 @@ This guide is everything you need to work on your assigned tool. Read it once be
 There are four tiers. Code flows upward — never skip a tier.
 
 
-| Branch        | Type                     | Purpose                                                 |
-| ------------- | ------------------------ | ------------------------------------------------------- |
-| `main`        | Production               | What stakeholders see. Never push here directly.        |
-| `staging`     | Persistent (shared)      | Pre-production. Final review before going live.         |
-| `develop`     | Persistent (shared)      | Integration branch. All tool PRs merge here first.      |
-| `tool/[name]` | Persistent (per feature) | Your working branch. One per tool, one per team member. |
+| Branch                   | Type                     | Purpose                                                 |
+| ------------------------ | ------------------------ | ------------------------------------------------------- |
+| `main`                   | Production               | What stakeholders see. Never push here directly.        |
+| `staging`                | Persistent (shared)      | Pre-production. Final review before going live.         |
+| `develop`                | Persistent (shared)      | Integration branch. All tool PRs merge here first.      |
+| `tool/[initials]/[name]` | Persistent (per feature) | Your working branch. One per tool, one per team member. |
 
 
 **Persistent vs Preview — what this means for you:**
@@ -33,16 +39,16 @@ Implement a clear naming convention for new branches: The branch name should sta
  (e.g., `feature/GB/configile-builder`)
 
 
-| Tool                     | Owner   | Branch                     |
-| ------------------------ | ------- | -------------------------- |
-| Orbitfy PrepStream       | Abbas   | `tool/orbitfy-prepstream`  |
-| Orbitfy QLock            | TBD     | `tool/orbitfy-qlock`       |
-| Orbitfy Zip              | Ayush   | `tool/orbitfy-zip`         |
-| Model Conversion Tool    | TBD     | `tool/model-conversion`    |
-| Model Creation Tool      | TBD     | `tool/model-creation`      |
-| MVP Live Review Tool     | Prabhat | `tool/mvp-live-review`     |
-| Onboarding Chatbot Tool  | TBD     | `tool/onboarding-chatbot`  |
-| Config File Builder Tool | TBD     | `tool/config-file-builder` |
+| Tool                     | Owner   | Branch                        |
+| ------------------------ | ------- | ----------------------------- |
+| Orbitfy PrepStream       | Abbas   | `tool/an/orbitfy-prepstream`  |
+| Orbitfy QLock            | TBD     | `tool/xx/orbitfy-qlock`       |
+| Orbitfy Zip              | Ayush   | `tool/am/orbitfy-zip`         |
+| Model Conversion Tool    | TBD     | `tool/xx/model-conversion`    |
+| Model Creation Tool      | TBD     | `tool/xx/model-creation`      |
+| MVP Live Review Tool     | Prabhat | `tool/pm/mvp-live-review`     |
+| Onboarding Chatbot Tool  | TBD     | `tool/xx/onboarding-chatbot`  |
+| Config File Builder Tool | TBD     | `tool/xx/config-file-builder` |
 
 
 ---
@@ -62,15 +68,15 @@ Before you start, make sure you have the following installed on your machine:
 ### Step 1 — Clone the repo and install dependencies
 
 ```bash
-# Clone the repo
-git clone https://github.com/LPL-WEB-APPS-ORG/lpl-sop-portal.git
+# Clone the develop branch from the repo
+git clone -b develop https://github.com/LittlePlaceLabs/lpl-sop-portal.git
 cd lpl-sop-portal
 
 # Install dependencies
 npm install
 
 # Switch to your assigned branch
-git checkout tool/your-tool-name
+git checkout tool/<initials>/<tool-name>
 
 # Create your local environment file from the template
 cp .env.example .env.local
@@ -98,6 +104,7 @@ VITE_SUPABASE_URL=https://[project-id].supabase.co
 VITE_SUPABASE_ANON_KEY=[anon-key]
 ACCESS_TOKEN=[token]
 VITE_APP_ENV=local
+VITE_DB_ENV=local
 ```
 
 ### Step 3 — Install the Supabase CLI
@@ -127,7 +134,7 @@ You only need to do this once per machine.
 npm run dev
 ```
 
-Open the portal in your browser. You should see a green **"Local DB"** badge in the bottom-right corner. This confirms your environment is set up correctly and you are connected to the right database.
+Open the portal in your browser. You should see two green pills in the bottom-right corner — **"local"** (Netlify deploy) and **"local"** (database). This confirms your environment is set up correctly and you are connected to the right database.
 
 ---
 
@@ -181,7 +188,7 @@ Push often. Small, frequent commits are easier to review and safer to merge.
 
 ### 4. Open a Pull Request when your tool is ready
 
-1. Go to [github.com/LPL-WEB-APPS-ORG/lpl-sop-portal](https://github.com/LPL-WEB-APPS-ORG/lpl-sop-portal)
+1. Go to [github.com/LittlePlaceLabs/lpl-sop-portal](https://github.com/LittlePlaceLabs/lpl-sop-portal)
 2. Click **"Compare & pull request"** for your branch
 3. Ensure the base branch is set to `**develop`** (not `main`)
 4. Write a short description of what your tool does and any database changes it makes
@@ -291,14 +298,18 @@ Tests are written using [Vitest](https://vitest.dev/) and [React Testing Library
 
 ## Environment Indicator
 
-A small badge appears in the bottom-right corner of the portal to show which database you are connected to.
+Two small pills appear in the bottom-right corner of the portal — one for the Netlify deploy context (which branch is deployed) and one for the database it is connected to. They are visible on both the login page and the dashboard.
 
+| Colour | Environments                                        |
+| ------ | --------------------------------------------------- |
+| Green  | `local` — running on your machine                  |
+| Blue   | `develop`, `preview`, `branch` — non-production     |
+| Amber  | `staging` — pre-production, treat data with care   |
+| Hidden | `production` — clean UI, no badge shown             |
 
-| Badge      | Colour | Meaning                                          |
-| ---------- | ------ | ------------------------------------------------ |
-| Local DB   | Green  | Running locally, connected to the shared dev DB  |
-| Preview DB | Blue   | Running on a Netlify preview deploy (PR preview) |
-| No badge   | —      | Production — never make test changes here        |
+The **deploy pill** (globe icon) shows the git branch name that Netlify built from (e.g. `develop`, `tool/an/orbitfy-prepstream`). Locally it shows `local` as a fallback.
+
+The **database pill** (database icon) shows the Supabase branch/project the app is connected to (set via `VITE_DB_ENV` in `.env.local` or `netlify.toml`).
 
 
 ---
