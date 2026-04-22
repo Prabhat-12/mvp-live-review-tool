@@ -15,11 +15,11 @@ This guide is everything you need to work on your assigned tool. Read it once be
 There are four tiers. Code flows upward — never skip a tier.
 
 
-| Branch                   | Type                     | Purpose                                                 |
-| ------------------------ | ------------------------ | ------------------------------------------------------- |
-| `main`                   | Production               | What stakeholders see. Never push here directly.        |
-| `staging`                | Persistent (shared)      | Pre-production. Final review before going live.         |
-| `develop`                | Persistent (shared)      | Integration branch. All tool PRs merge here first.      |
+| Git Branch                  | Supabase Type            | Purpose                                                 |
+| --------------------------- | ------------------------ | ------------------------------------------------------- |
+| `main`                      | Production               | What stakeholders see. Never push here directly.        |
+| `staging`                   | Persistent (shared)      | Pre-production. Final review before going live.         |
+| `develop`                   | Persistent (shared)      | Integration branch. All tool PRs merge here first.      |
 | `feature/[initials]/[name]` | Persistent (per feature) | Your working branch. One per tool, one per team member. |
 
 
@@ -36,19 +36,17 @@ There are four tiers. Code flows upward — never skip a tier.
 
 Implement a clear naming convention for new branches: The branch name should start with `feature`, followed by the person's initials, and then the feature name
 
- (e.g., `feature/GB/config-file-builder`)
+ (e.g., `feature/gb/config-file-builder`)
 
 
-| Tool                     | Owner   | Branch                        |
-| ------------------------ | ------- | ----------------------------- |
-| Orbitfy PrepStream       | Abbas   | `feature/an/orbitfy-prepstream`  |
-| Orbitfy QLock            | TBD     | `feature/xx/orbitfy-qlock`       |
-| Orbitfy Zip              | Ayush   | `feature/am/orbitfy-zip`         |
-| Model Conversion Tool    | TBD     | `feature/xx/model-conversion`    |
-| Model Creation Tool      | TBD     | `feature/xx/model-creation`      |
-| MVP Live Review Tool     | Prabhat | `feature/pm/mvp-live-review`     |
-| Onboarding Chatbot Tool  | TBD     | `feature/xx/onboarding-chatbot`  |
-| Config File Builder Tool | TBD     | `feature/xx/config-file-builder` |
+| Tool                  | Owner    | Git Branch                         | Supabase Branch               |
+| --------------------- | -------- | ---------------------------------- | ----------------------------- |
+| Orbitfy PrepStream    | Abbas    | `feature/an/orbitfy-prepstream`    | `sb-an-orbitfy-prepstream`    |
+| LPL Configurator      | Vishakha | `feature/vn/lpl-configurator`      | `sb-vn-lpl-configurator`      |
+| Orbitfy Zip           | Ayush    | `feature/am/orbitfy-zip`           | `sb-am-orbitfy-zip`           |
+| MVP Live Review Tool  | Prabhat  | `feature/pm/mvp-live-review`       | `sb-pm-mvp-live-review`       |
+| Orbitfy QLock         | Matthew  | `feature/mw/orbitfy-qlock`         | `sb-mw-orbitfy-qlock`         |
+| Dataset Talking Agent | Kumar    | `feature/ks/dataset-talking-agent` | `sb-ks-dataset-talking-agent` |
 
 
 ---
@@ -107,6 +105,9 @@ VITE_APP_ENV=local
 VITE_DB_ENV=local
 ```
 
+> **Important — your branch ref is in this URL.**
+> The subdomain of `VITE_SUPABASE_URL` (the part before `.supabase.co`) is your Supabase branch reference ID. You will need it when linking the CLI in the [Creating a migration](#creating-a-migration) section. Keep it handy.
+
 ### Step 3 — Install the Supabase CLI
 
 > **Note:** `npm install -g supabase` is not supported. Use your platform's package manager instead.
@@ -136,6 +137,14 @@ npm run dev
 
 Open the portal in your browser. You should see two green pills in the bottom-right corner — **"local"** (Netlify deploy) and **"local"** (database). This confirms your environment is set up correctly and you are connected to the right database.
 
+### Step 5 — Open Cursor and paste your first prompt
+
+Once the dev server is running and your credentials are in `.env.local`, open a new Cursor chat and paste the prompt below. Fill in your name, tool name, initials, and tool folder before sending.
+
+> Read `CONTRIBUTING.md` in full. I am **[Your Name]**, building the **[Tool Name]** tool. My branch is `feature/[initials]/[tool-name]` and my Supabase branch ref is the subdomain from `VITE_SUPABASE_URL` in `.env.local`. I have cloned the repo, checked out my branch, run `npm install`, filled in `.env.local`, and confirmed the dev server is running. I have **not** yet linked the Supabase CLI. Help me complete the CLI link, then help me start building my tool. Only ever touch files inside `src/screens/[MyToolFolder]/`, my entry in `src/data/toolsRegistry.ts`, and `supabase/migrations/` if my tool needs database changes. Do not touch any other team member's files or registry entries.
+
+The agent will read this guide, walk you through the Supabase CLI link (`supabase link --project-ref <YOUR-BRANCH-REF>`), and then help you build from there.
+
 ---
 
 ## Day-to-Day Workflow
@@ -150,7 +159,34 @@ git merge origin/develop
 
 Do this at the start of every work session. It ensures your branch stays up to date if the shared portal code has changed.
 
-### 2. Build your tool
+### 2. Read the design system before writing any UI
+
+All UI must follow the design specs in the `/design` folder. **Read these files in order before writing a single component:**
+
+
+| File                   | What it covers                                          |
+| ---------------------- | ------------------------------------------------------- |
+| `design/design.md`     | Colours, typography, spacing, layout rules              |
+| `design/tokens.json`   | Raw design tokens — colours, radii, shadows             |
+| `design/components.md` | Exact patterns for buttons, inputs, cards, modals, tabs |
+| `design/motion.md`     | Transition and animation rules                          |
+| `design/dataviz.md`    | Chart colours, grid, tooltip, empty-state patterns      |
+
+
+**Non-negotiable rules at a glance:**
+
+- Brand accent: `amber-400` for all primary CTAs and active states — never blue
+- Structure: `slate-`* for all backgrounds, borders, and text
+- Font: Inter only — already loaded, do not import another
+- Icons: `lucide-react` only, always `strokeWidth={1.75}`, default size `h-4 w-4`
+- Cards: `rounded-xl border border-slate-200 bg-white shadow-sm`
+- Controls (buttons, inputs): `rounded-lg`
+
+> **Cursor enforces this automatically.** The workspace rule in `.cursor/rules/design-system.mdc` is loaded on every session and applied to every file inside `src/`. You do not need to memorise the full spec — Cursor will flag deviations and suggest correct values as you build. Still, read the design files once so you understand the system.
+
+---
+
+### 3. Build your tool
 
 Create your tool's files inside a dedicated folder:
 
@@ -176,7 +212,7 @@ Your tool appears on the System Tools page as an **"In Development"** placeholde
 
 Do not modify other team members' folders or registry entries. Do not modify `src/index.tsx` directly — routing for your tool is already pre-configured.
 
-### 3. Commit your changes regularly
+### 4. Commit your changes regularly
 
 ```bash
 git add -A
@@ -186,7 +222,7 @@ git push origin feature/your-tool-name
 
 Push often. Small, frequent commits are easier to review and safer to merge.
 
-### 4. Open a Pull Request when your tool is ready
+### 5. Open a Pull Request when your tool is ready
 
 1. Go to [github.com/LittlePlaceLabs/lpl-sop-portal](https://github.com/LittlePlaceLabs/lpl-sop-portal)
 2. Click **"Compare & pull request"** for your branch
@@ -242,7 +278,40 @@ Your local `.env.local` always points at your feature branch on Supabase using t
 
 > Make sure you have completed the Supabase CLI setup in [Getting Started](#getting-started-one-time-setup) (Steps 3 and 4) before running these commands.
 
-Create a migration file from the project root:
+#### ⚠️ Critical — always link to your feature branch, not the main project
+
+Each developer's Supabase feature branch has its own unique reference ID. It is the subdomain in your `VITE_SUPABASE_URL`:
+
+```
+VITE_SUPABASE_URL=https://<YOUR-BRANCH-REF>.supabase.co
+                          ^^^^^^^^^^^^^^^^^^^^
+                          This is your branch ref
+```
+
+**Never use the main project ref.** If you link to the wrong ref your migrations will be pushed to the production database.
+
+#### Step 1 — Link the CLI to your branch (one-time per machine)
+
+Open `.env.local`, copy the subdomain from `VITE_SUPABASE_URL`, then run:
+
+```bash
+# Extract your ref from: https://<YOUR-BRANCH-REF>.supabase.co
+supabase link --project-ref <YOUR-BRANCH-REF>
+
+# Example for the MVP Live Review branch:
+supabase link --project-ref xawcuzjhvgwipibpsphe
+```
+
+You only need to do this once per machine. The ref is saved to `supabase/.temp/project-ref`.
+
+#### Step 2 — Verify you are linked to the right branch (before every push)
+
+```bash
+cat supabase/.temp/project-ref
+# Must match the subdomain in your VITE_SUPABASE_URL — if it does not, re-run Step 1
+```
+
+#### Step 3 — Create the migration file
 
 ```bash
 supabase migration new your_migration_name
@@ -250,6 +319,33 @@ supabase migration new your_migration_name
 # This creates: supabase/migrations/[timestamp]_your_migration_name.sql
 # Open that file and write your SQL (CREATE TABLE, ALTER TABLE, etc.)
 ```
+
+#### Step 4 — Push the migration to your branch
+
+```bash
+# Confirm the linked ref one more time, then push
+cat supabase/.temp/project-ref
+supabase db push
+```
+
+The CLI will show you the pending migration and ask for confirmation before applying it. Verify the filename matches what you created, then press `Y`.
+
+#### ⚠️ Never edit a migration file after it has been pushed
+
+Supabase tracks which migrations have been applied by their timestamp. Once a migration is pushed, the CLI will **never re-run it** — even if you edit the local file. The remote will report "Remote database is up to date" and silently ignore your changes.
+
+**If you need to change something already pushed — add a new migration:**
+
+```bash
+# Wrong ❌ — editing an already-pushed file does nothing on the remote
+# supabase/migrations/20260101120000_create_reviews.sql  ← already applied, edits ignored
+
+# Correct ✅ — create a new migration for every change
+supabase migration new alter_reviews_add_column
+# Then write your ALTER TABLE / INSERT / UPDATE inside the new file
+```
+
+This applies to everything: adding columns, changing defaults, inserting new seed rows, dropping indexes — any change after first push needs its own new migration file.
 
 ---
 
@@ -323,6 +419,8 @@ The **database pill** (database icon) shows the Supabase branch/project the app 
 - Do not modify `src/index.tsx` — routing is already pre-configured for all tools
 - Always use migration files for database changes — never the Supabase dashboard directly
 - Always sync with `develop` before starting a new work session
+- Always verify `cat supabase/.temp/project-ref` before running `supabase db push` — it must match the subdomain in your `VITE_SUPABASE_URL`. If it does not match, run `supabase link --project-ref <YOUR-BRANCH-REF>` before pushing
+- Never edit a migration file after it has been pushed — create a new migration file for every change instead
 
 ---
 
