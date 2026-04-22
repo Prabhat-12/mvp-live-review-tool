@@ -14,6 +14,12 @@ dist-ssr
 
 .env
 
+# Local data files (personal/machine-specific, never commit)
+local/
+
+# Supabase CLI temp files
+supabase/.temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
