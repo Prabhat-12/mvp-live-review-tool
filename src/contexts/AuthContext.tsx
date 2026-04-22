@@ -53,10 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithOAuth = async (provider: "google" = "google") => {
     if (!isSupabaseConfigured) {
-      // #region agent log
-      console.warn("[DEBUG a57fdd] AuthContext: signInWithOAuth hit NOT_CONFIGURED path", { provider, origin: window.location.origin });
-      fetch('http://127.0.0.1:7254/ingest/4fb4882f-ec72-4bce-b37f-71747f86c432',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'a57fdd'},body:JSON.stringify({sessionId:'a57fdd',location:'AuthContext.tsx:55',message:'signInWithOAuth hit not-configured path',data:{provider,origin:window.location.origin},hypothesisId:'H-A,H-B,H-C,H-D',timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       return {
         data: null,
         error: {
