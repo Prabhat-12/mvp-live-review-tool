@@ -20,13 +20,13 @@ There are four tiers. Code flows upward — never skip a tier.
 | `main`                   | Production               | What stakeholders see. Never push here directly.        |
 | `staging`                | Persistent (shared)      | Pre-production. Final review before going live.         |
 | `develop`                | Persistent (shared)      | Integration branch. All tool PRs merge here first.      |
-| `tool/[initials]/[name]` | Persistent (per feature) | Your working branch. One per tool, one per team member. |
+| `feature/[initials]/[name]` | Persistent (per feature) | Your working branch. One per tool, one per team member. |
 
 
 **Persistent vs Preview — what this means for you:**
 
 - `main`, `staging`, and `develop` are long-lived shared branches. They each have their own permanent Supabase database that accumulates changes over time.
-- Your `tool/`* branch gets a temporary **preview database** automatically created by Supabase whenever you open a Pull Request. It is isolated — your changes never touch anyone else's data. When your PR is merged, the preview database is deleted and your migrations are promoted to `develop`'s database.
+- Your `feature/`* branch gets a temporary **preview database** automatically created by Supabase whenever you open a Pull Request. It is isolated — your changes never touch anyone else's data. When your PR is merged, the preview database is deleted and your migrations are promoted to `develop`'s database.
 
 ---
 
@@ -36,19 +36,19 @@ There are four tiers. Code flows upward — never skip a tier.
 
 Implement a clear naming convention for new branches: The branch name should start with `feature`, followed by the person's initials, and then the feature name
 
- (e.g., `feature/GB/configile-builder`)
+ (e.g., `feature/GB/config-file-builder`)
 
 
 | Tool                     | Owner   | Branch                        |
 | ------------------------ | ------- | ----------------------------- |
-| Orbitfy PrepStream       | Abbas   | `tool/an/orbitfy-prepstream`  |
-| Orbitfy QLock            | TBD     | `tool/xx/orbitfy-qlock`       |
-| Orbitfy Zip              | Ayush   | `tool/am/orbitfy-zip`         |
-| Model Conversion Tool    | TBD     | `tool/xx/model-conversion`    |
-| Model Creation Tool      | TBD     | `tool/xx/model-creation`      |
-| MVP Live Review Tool     | Prabhat | `tool/pm/mvp-live-review`     |
-| Onboarding Chatbot Tool  | TBD     | `tool/xx/onboarding-chatbot`  |
-| Config File Builder Tool | TBD     | `tool/xx/config-file-builder` |
+| Orbitfy PrepStream       | Abbas   | `feature/an/orbitfy-prepstream`  |
+| Orbitfy QLock            | TBD     | `feature/xx/orbitfy-qlock`       |
+| Orbitfy Zip              | Ayush   | `feature/am/orbitfy-zip`         |
+| Model Conversion Tool    | TBD     | `feature/xx/model-conversion`    |
+| Model Creation Tool      | TBD     | `feature/xx/model-creation`      |
+| MVP Live Review Tool     | Prabhat | `feature/pm/mvp-live-review`     |
+| Onboarding Chatbot Tool  | TBD     | `feature/xx/onboarding-chatbot`  |
+| Config File Builder Tool | TBD     | `feature/xx/config-file-builder` |
 
 
 ---
@@ -76,7 +76,7 @@ cd lpl-sop-portal
 npm install
 
 # Switch to your assigned branch
-git checkout tool/<initials>/<tool-name>
+git checkout feature/<initials>/<tool-name>
 
 # Create your local environment file from the template
 cp .env.example .env.local
@@ -94,7 +94,7 @@ Ask Prabhat for the following before continuing:
 | ------------------------ | ------------- | ------------- |
 | `VITE_SUPABASE_URL`      | `.env.local`  | Ask Prabhat   |
 | `VITE_SUPABASE_ANON_KEY` | `.env.local`  | Ask Prabhat   |
-| `ACCESS_TOKEN`           | `.env.local`  | Ask Gaurav    |
+| `SUPABASE_ACCESS_TOKEN`  | `.env.local`  | Ask Gaurav    |
 
 
 Once you have the URL and anon key, token open `.env.local` and fill them in:
@@ -102,7 +102,7 @@ Once you have the URL and anon key, token open `.env.local` and fill them in:
 ```
 VITE_SUPABASE_URL=https://[project-id].supabase.co
 VITE_SUPABASE_ANON_KEY=[anon-key]
-ACCESS_TOKEN=[token]
+SUPABASE_ACCESS_TOKEN=[token]
 VITE_APP_ENV=local
 VITE_DB_ENV=local
 ```
@@ -143,7 +143,7 @@ Open the portal in your browser. You should see two green pills in the bottom-ri
 ### 1. Sync with develop before starting work
 
 ```bash
-git checkout tool/your-tool-name
+git checkout feature/your-tool-name
 git fetch origin
 git merge origin/develop
 ```
@@ -181,7 +181,7 @@ Do not modify other team members' folders or registry entries. Do not modify `sr
 ```bash
 git add -A
 git commit -m "feat: [short description of what you built]"
-git push origin tool/your-tool-name
+git push origin feature/your-tool-name
 ```
 
 Push often. Small, frequent commits are easier to review and safer to merge.
@@ -300,17 +300,18 @@ Tests are written using [Vitest](https://vitest.dev/) and [React Testing Library
 
 Two small pills appear in the bottom-right corner of the portal — one for the Netlify deploy context (which branch is deployed) and one for the database it is connected to. They are visible on both the login page and the dashboard.
 
-| Colour | Environments                                        |
-| ------ | --------------------------------------------------- |
-| Green  | `local` — running on your machine                  |
-| Blue   | `develop`, `preview`, `branch` — non-production     |
-| Amber  | `staging` — pre-production, treat data with care   |
-| Hidden | `production` — clean UI, no badge shown             |
 
-The **deploy pill** (globe icon) shows the git branch name that Netlify built from (e.g. `develop`, `tool/an/orbitfy-prepstream`). Locally it shows `local` as a fallback.
+| Colour | Environments                                     |
+| ------ | ------------------------------------------------ |
+| Green  | `local` — running on your machine                |
+| Blue   | `develop`, `preview`, `branch` — non-production  |
+| Amber  | `staging` — pre-production, treat data with care |
+| Hidden | `production` — clean UI, no badge shown          |
+
+
+The **deploy pill** (globe icon) shows the git branch name that Netlify built from (e.g. `develop`, `feature/an/orbitfy-prepstream`). Locally it shows `local` as a fallback.
 
 The **database pill** (database icon) shows the Supabase branch/project the app is connected to (set via `VITE_DB_ENV` in `.env.local` or `netlify.toml`).
-
 
 ---
 
