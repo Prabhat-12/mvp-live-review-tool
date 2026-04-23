@@ -42,7 +42,12 @@ function MvpReviewScrollBody() {
 
   return (
     <div
-      className={cn("min-h-full py-6", indexMatch != null && "mvp-dot-grid")}
+      className={cn(
+        "min-w-0 px-6 py-6",
+        indexMatch != null
+          ? "mvp-dot-grid min-h-[calc(100dvh-8.5rem)]"
+          : "min-h-full",
+      )}
     >
       <Routes>
         <Route index element={<MVPReviewHome />} />

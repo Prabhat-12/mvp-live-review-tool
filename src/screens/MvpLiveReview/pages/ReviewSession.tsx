@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import toast from "react-hot-toast";
 import { AppViewer } from "../components/AppViewer";
@@ -20,12 +20,22 @@ import type { Comment, CommentCreateInput } from "../types";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase";
 
 const FALLBACK_PROJECT_URL = "https://example.com";
+const REVIEW_CHECKLIST_STORAGE_KEY = "mvp_review_checklist_v1";
+const DEFAULT_CHECKLIST_ITEMS = [
+  { id: "loading-state", label: "Loading state is visible and clear" },
+  { id: "empty-state", label: "Empty state handles no-data gracefully" },
+  { id: "error-state", label: "Error state has actionable guidance" },
+  { id: "cta-consistency", label: "Primary actions are visually clear" },
+  { id: "navigation-flow", label: "Main user flow is easy to follow" },
+  { id: "accessibility-pass", label: "Basic accessibility checks are acceptable" },
+];
 
 const DEMO_COMMENTS: Comment[] = [
   {
     id: "demo-1",
     author_name: "Prabhat",
     text: "This CTA feels too small on mobile",
+    comment_type: "suggestion",
     x_percent: 25,
     y_percent: 40,
     page_url: FALLBACK_PROJECT_URL,
@@ -36,6 +46,7 @@ const DEMO_COMMENTS: Comment[] = [
     id: "demo-2",
     author_name: "Reviewer",
     text: "Great colour contrast here",
+    comment_type: "question",
     x_percent: 70,
     y_percent: 20,
     page_url: FALLBACK_PROJECT_URL,
@@ -59,9 +70,44 @@ function deriveCurrentUser(user: User | null) {
   return "Anonymous";
 }
 
+type ChecklistItem = { id: string; label: string; checked: boolean };
+
+function loadChecklist(projectId: string): ChecklistItem[] {
+  const fallback = DEFAULT_CHECKLIST_ITEMS.map((item) => ({
+    ...item,
+    checked: false,
+  }));
+  if (typeof localStorage === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(REVIEW_CHECKLIST_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Record<string, string[]>;
+    const checkedIds = new Set(parsed[projectId] ?? []);
+    return DEFAULT_CHECKLIST_ITEMS.map((item) => ({
+      ...item,
+      checked: checkedIds.has(item.id),
+    }));
+  } catch {
+    return fallback;
+  }
+}
+
+function saveChecklist(projectId: string, items: ChecklistItem[]) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const raw = localStorage.getItem(REVIEW_CHECKLIST_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    parsed[projectId] = items.filter((x) => x.checked).map((x) => x.id);
+    localStorage.setItem(REVIEW_CHECKLIST_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore localStorage failures in private mode or restricted environments
+  }
+}
+
 export function ReviewSession() {
   const { projectId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { setSessionProjectTitle } = useMvpReviewShell();
 
@@ -73,6 +119,9 @@ export function ReviewSession() {
 
   const [demoComments, setDemoComments] = useState<Comment[]>(DEMO_COMMENTS);
   const [hoveredCommentId, setHoveredCommentId] = useState<string | null>(null);
+  const [screenOnlyMode, setScreenOnlyMode] = useState(true);
+  const [presenceUsers, setPresenceUsers] = useState<string[]>([]);
+  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const supabaseLive =
@@ -108,10 +157,64 @@ export function ReviewSession() {
   }, [project]);
 
   const [currentPageUrl, setCurrentPageUrl] = useState(viewerUrl);
+  const previousProjectIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    setCurrentPageUrl(viewerUrl);
-  }, [viewerUrl]);
+    const pid = projectId ?? "";
+    if (pid !== previousProjectIdRef.current) {
+      previousProjectIdRef.current = pid;
+      setCurrentPageUrl(viewerUrl);
+      return;
+    }
+    setCurrentPageUrl((prev) => (prev.trim() ? prev : viewerUrl));
+  }, [projectId, viewerUrl]);
+
+  useEffect(() => {
+    if (!projectId) {
+      setChecklistItems([]);
+      return;
+    }
+    setChecklistItems(loadChecklist(projectId));
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId || checklistItems.length === 0) return;
+    saveChecklist(projectId, checklistItems);
+  }, [projectId, checklistItems]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    if (!supabaseLive) {
+      setPresenceUsers([currentUser]);
+      return;
+    }
+    const channel = supabase.channel(`mvp-review-presence:${projectId}`, {
+      config: { presence: { key: currentUser } },
+    });
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState<Record<string, unknown>>();
+        const names = new Set<string>();
+        Object.values(state).forEach((entries) => {
+          entries.forEach((entry) => {
+            const name =
+              typeof entry?.name === "string" && entry.name.trim()
+                ? entry.name.trim()
+                : currentUser;
+            names.add(name);
+          });
+        });
+        setPresenceUsers([...names]);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ name: currentUser, at: new Date().toISOString() });
+        }
+      });
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [projectId, supabaseLive, currentUser]);
 
   const getReplies = useCallback(
     (parentId: string) => {
@@ -147,6 +250,23 @@ export function ReviewSession() {
   const handlePinLeave = useCallback(() => {
     setHoveredCommentId(null);
   }, []);
+
+  useEffect(() => {
+    const focusCommentId = searchParams.get("c");
+    const focusPage = searchParams.get("p");
+    if (focusPage) {
+      setCurrentPageUrl((prev) => (prev === focusPage ? prev : focusPage));
+    }
+    if (!focusCommentId) return;
+    if (!comments.some((c) => c.id === focusCommentId)) return;
+    setHoveredCommentId(focusCommentId);
+    requestAnimationFrame(() => {
+      cardRefs.current[focusCommentId]?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    });
+  }, [searchParams, comments]);
 
   useEffect(() => {
     return () => {
@@ -205,6 +325,15 @@ export function ReviewSession() {
     };
   }, [projectId, setSessionProjectTitle]);
 
+  useEffect(() => {
+    if (!project?.name) return;
+    const prev = document.title;
+    document.title = `${project.name} — MVP Live Review`;
+    return () => {
+      document.title = prev;
+    };
+  }, [project?.name]);
+
   const handleCommentAdd = useCallback(
     async (data: CommentCreateInput) => {
       const page =
@@ -234,6 +363,7 @@ export function ReviewSession() {
       const payload: CommentCreateInput = {
         author_name: currentUser,
         text: trimmed,
+        comment_type: parent.comment_type,
         x_percent: parent.x_percent,
         y_percent: parent.y_percent,
         page_url: parent.page_url,
@@ -303,6 +433,31 @@ export function ReviewSession() {
     [supabaseLive, getReactions, currentUser, removeReaction, addReaction],
   );
 
+  const toggleChecklistItem = useCallback((id: string) => {
+    setChecklistItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, checked: !item.checked } : item,
+      ),
+    );
+  }, []);
+
+  const copyCommentLink = useCallback(
+    async (comment: Comment) => {
+      const params = new URLSearchParams(searchParams);
+      params.set("c", comment.id);
+      if (comment.page_url?.trim()) params.set("p", comment.page_url.trim());
+      const directUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(directUrl);
+        toast.success("Comment link copied");
+        setSearchParams(params, { replace: true });
+      } catch {
+        toast.error("Could not copy comment link");
+      }
+    },
+    [searchParams, setSearchParams],
+  );
+
   const showAppViewer =
     !projectLoading &&
     !projectError &&
@@ -348,6 +503,7 @@ export function ReviewSession() {
               <AppViewer
                 projectUrl={viewerUrl}
                 currentPageUrl={currentPageUrl}
+                screenOnlyMode={screenOnlyMode}
                 onCurrentPageChange={setCurrentPageUrl}
                 comments={comments}
                 getReplies={getReplies}
@@ -368,7 +524,15 @@ export function ReviewSession() {
               (!isSupabaseConfigured ? "Demo project" : "Project")
             }
             liveUrl={viewerUrl}
+            currentPageUrl={currentPageUrl}
+            screenOnlyMode={screenOnlyMode}
+            onToggleScreenOnlyMode={() =>
+              setScreenOnlyMode((current) => !current)
+            }
             inviteToken={project?.invite_token ?? null}
+            presenceUsers={presenceUsers}
+            checklistItems={checklistItems}
+            onToggleChecklistItem={toggleChecklistItem}
             comments={comments}
             loading={sidebarCommentsLoading}
             error={sidebarCommentsError}
@@ -381,6 +545,7 @@ export function ReviewSession() {
             registerCardRef={registerCardRef}
             getReactions={getReactions}
             onToggleEmoji={handleToggleEmoji}
+            onCopyCommentLink={copyCommentLink}
           />
         </div>
       ) : null}

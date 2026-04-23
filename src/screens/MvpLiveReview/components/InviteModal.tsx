@@ -111,7 +111,7 @@ export function InviteModal({ projectId, inviteToken }: InviteModalProps) {
                   </button>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Anyone with the link can view and comment.
+                  Reviewer enters a name, then joins directly into this project.
                 </p>
               </div>
               <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">

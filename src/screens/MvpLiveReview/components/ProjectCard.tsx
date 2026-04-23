@@ -146,6 +146,25 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
         }}
         className="flex flex-1 cursor-pointer flex-col gap-3 pr-11 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
       >
+        <div
+          className="overflow-hidden rounded-lg border border-slate-100 bg-slate-50"
+          style={{ height: 120 }}
+        >
+          <iframe
+            src={project.url}
+            title={`Preview of ${project.name}`}
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-none border-0"
+            style={{
+              width: "400%",
+              height: "400%",
+              transform: "scale(0.25)",
+              transformOrigin: "top left",
+            }}
+          />
+        </div>
+
         <div className="flex w-full flex-col gap-1.5">
           <span className="text-sm font-semibold text-slate-900">{project.name}</span>
           <span

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUp } from "lucide-react";
-import type { CommentCreateInput } from "../types";
+import { COMMENT_TYPES, type CommentCreateInput, type CommentType } from "../types";
 
 const REVIEWER_STORAGE_KEY = "reviewer_name";
 
@@ -35,6 +35,7 @@ export function CommentPopover({
   onClose,
 }: CommentPopoverProps) {
   const [text, setText] = useState("");
+  const [commentType, setCommentType] = useState<CommentType>("suggestion");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -72,6 +73,7 @@ export function CommentPopover({
     onSubmit({
       author_name,
       text: trimmed,
+      comment_type: commentType,
       x_percent: xPercent,
       y_percent: yPercent,
       page_url: pageUrl.trim() || undefined,
@@ -101,6 +103,23 @@ export function CommentPopover({
       onClick={(e: ReactMouseEvent) => e.stopPropagation()}
       onPointerDown={(e: ReactPointerEvent) => e.stopPropagation()}
     >
+      <div className="mb-2 flex flex-wrap gap-1">
+        {COMMENT_TYPES.map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => setCommentType(type)}
+            className={[
+              "rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize transition",
+              commentType === type
+                ? "border-amber-400 bg-amber-100 text-slate-900"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+            ].join(" ")}
+          >
+            {type}
+          </button>
+        ))}
+      </div>
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}

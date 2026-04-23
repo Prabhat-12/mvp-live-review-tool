@@ -1,14 +1,115 @@
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { isSupabaseConfigured, supabase } from "../../../lib/supabase";
 
 export function MagicLinkJoin() {
   const { projectId, token } = useParams();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [projectName, setProjectName] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  const canContinue = useMemo(
+    () =>
+      Boolean(
+        projectId &&
+          token &&
+          name.trim().length >= 2 &&
+          (!isSupabaseConfigured || !linkError),
+      ),
+    [projectId, token, name, linkError],
+  );
+
+  useEffect(() => {
+    if (!projectId || !token) {
+      setLinkError("Invalid invite link.");
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      setLinkError(null);
+      setProjectName("Demo project");
+      return;
+    }
+    let cancelled = false;
+    setBusy(true);
+    void supabase
+      .from("projects")
+      .select("id, name, invite_token")
+      .eq("id", projectId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setBusy(false);
+        if (error || !data) {
+          setLinkError("Invite link is invalid or no longer active.");
+          setProjectName(null);
+          return;
+        }
+        if (data.invite_token !== token) {
+          setLinkError("Invite token does not match this project.");
+          setProjectName(null);
+          return;
+        }
+        setLinkError(null);
+        setProjectName(data.name ?? "Project");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, token]);
+
+  const handleJoin = () => {
+    if (!projectId || !token || !canContinue) return;
+    const reviewerName = name.trim();
+    localStorage.setItem("reviewer_name", reviewerName);
+    navigate(`/mvp-review/project/${projectId}?joined=1`);
+  };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-sm text-slate-500">MagicLinkJoin placeholder</p>
-      <p className="mt-1 text-xs text-slate-400">
-        projectId: {projectId ?? "—"} · token: {token ?? "—"}
+    <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h1 className="text-sm font-semibold text-slate-900">Join review session</h1>
+      <p className="mt-1 text-xs text-slate-500">
+        {projectName ? `Project: ${projectName}` : "Opening invite link..."}
       </p>
+
+      {linkError ? (
+        <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          {linkError}
+        </p>
+      ) : null}
+
+      <label className="mt-3 block text-xs font-medium text-slate-700">
+        Your name
+      </label>
+      <input
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") handleJoin();
+        }}
+        autoComplete="name"
+        placeholder="Enter your name"
+        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300"
+      />
+
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={handleJoin}
+          disabled={!canContinue || busy}
+          className="rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Join now
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate("/mvp-review")}
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 transition hover:bg-slate-50"
+        >
+          Back
+        </button>
+      </div>
     </div>
   );
 }

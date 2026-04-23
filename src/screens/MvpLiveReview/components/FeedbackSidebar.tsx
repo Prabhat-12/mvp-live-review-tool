@@ -1,19 +1,28 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ExternalLink } from "lucide-react";
-import type { Comment, Reaction } from "../types";
+import { CheckSquare, Download, ExternalLink, Users } from "lucide-react";
+import toast from "react-hot-toast";
+import type { Comment, CommentType, Reaction } from "../types";
 import { AISummaryPanel } from "./AISummaryPanel";
 import { CommentCard } from "./CommentCard";
 import { InviteModal } from "./InviteModal";
 
 export type CommentFilter = "all" | "open" | "resolved";
+type CommentTypeFilter = "all" | CommentType;
+type ChecklistItem = { id: string; label: string; checked: boolean };
 
 export interface FeedbackSidebarProps {
   projectId: string;
   currentUser: string;
   projectName: string;
   liveUrl: string;
+  currentPageUrl: string;
+  screenOnlyMode: boolean;
+  onToggleScreenOnlyMode: () => void;
   inviteToken: string | null;
+  presenceUsers: string[];
+  checklistItems: ChecklistItem[];
+  onToggleChecklistItem: (id: string) => void;
   comments: Comment[];
   loading: boolean;
   error: string | null;
@@ -26,6 +35,7 @@ export interface FeedbackSidebarProps {
   registerCardRef: (id: string, el: HTMLDivElement | null) => void;
   getReactions: (commentId: string) => Reaction[];
   onToggleEmoji: (commentId: string, emoji: string) => void;
+  onCopyCommentLink: (comment: Comment) => void;
 }
 
 export function FeedbackSidebar({
@@ -33,7 +43,13 @@ export function FeedbackSidebar({
   currentUser,
   projectName,
   liveUrl,
+  currentPageUrl,
+  screenOnlyMode,
+  onToggleScreenOnlyMode,
   inviteToken,
+  presenceUsers,
+  checklistItems,
+  onToggleChecklistItem,
   comments,
   loading,
   error,
@@ -46,19 +62,111 @@ export function FeedbackSidebar({
   registerCardRef,
   getReactions,
   onToggleEmoji,
+  onCopyCommentLink,
 }: FeedbackSidebarProps) {
   const [filter, setFilter] = useState<CommentFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<CommentTypeFilter>("all");
   const [replyDraftId, setReplyDraftId] = useState<string | null>(null);
+  const [showChecklist, setShowChecklist] = useState(false);
 
   const filtered = useMemo(() => {
+    const normalizedCurrent = currentPageUrl.trim().replace(/\/$/, "");
     const top = comments.filter((c) => !c.parent_comment_id);
-    if (filter === "open") return top.filter((c) => c.status === "open");
-    if (filter === "resolved")
-      return top.filter((c) => c.status === "resolved");
-    return top;
-  }, [comments, filter]);
+    return top.filter((c) => {
+      if (screenOnlyMode) {
+        const tagged = (c.page_url ?? "").trim().replace(/\/$/, "");
+        if (tagged !== normalizedCurrent) return false;
+      }
+      if (filter === "open" && c.status !== "open") return false;
+      if (filter === "resolved" && c.status !== "resolved") return false;
+      if (typeFilter !== "all" && c.comment_type !== typeFilter) return false;
+      return true;
+    });
+  }, [comments, filter, typeFilter, currentPageUrl, screenOnlyMode]);
 
   const topLevelCount = comments.filter((c) => !c.parent_comment_id).length;
+  const filteredCount = filtered.length;
+  const openChecklistCount = checklistItems.filter((x) => !x.checked).length;
+
+  const exportRows = filtered.map((c) => ({
+    id: c.id,
+    type: c.comment_type ?? "",
+    status: c.status,
+    author: c.author_name,
+    page: c.page_url ?? "",
+    text: c.text,
+    createdAt: c.created_at,
+  }));
+
+  const downloadText = (filename: string, text: string, mimeType: string) => {
+    const blob = new Blob([text], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const exportCsv = () => {
+    if (exportRows.length === 0) {
+      toast.error("No comments to export in current view.");
+      return;
+    }
+    const escapeCsv = (value: string) =>
+      `"${value.replace(/"/g, '""').replace(/\n/g, " ")}"`;
+    const lines = [
+      "comment_id,type,status,author,page_url,text,created_at",
+      ...exportRows.map((row) =>
+        [
+          row.id,
+          row.type,
+          row.status,
+          row.author,
+          row.page,
+          row.text,
+          row.createdAt,
+        ]
+          .map((v) => escapeCsv(v))
+          .join(","),
+      ),
+    ];
+    downloadText(
+      `${projectName.replace(/\s+/g, "-").toLowerCase()}-review-export.csv`,
+      lines.join("\n"),
+      "text/csv;charset=utf-8",
+    );
+    toast.success("CSV export downloaded");
+  };
+
+  const exportMarkdown = () => {
+    if (exportRows.length === 0) {
+      toast.error("No comments to export in current view.");
+      return;
+    }
+    const lines = [
+      `# ${projectName} - Review Export`,
+      "",
+      `Generated: ${new Date().toISOString()}`,
+      `Total comments: ${exportRows.length}`,
+      "",
+      "## Items",
+      "",
+      ...exportRows.map(
+        (row, i) =>
+          `${i + 1}. **${row.type || "untyped"}** · **${row.status}** · ${row.author}\n   - Screen: ${row.page || "n/a"}\n   - Created: ${row.createdAt}\n   - Comment: ${row.text}`,
+      ),
+      "",
+    ];
+    downloadText(
+      `${projectName.replace(/\s+/g, "-").toLowerCase()}-review-export.md`,
+      lines.join("\n"),
+      "text/markdown;charset=utf-8",
+    );
+    toast.success("Markdown export downloaded");
+  };
 
   return (
     <aside className="flex h-full min-h-0 w-80 flex-shrink-0 flex-col border border-slate-200 bg-white shadow-sm">
@@ -76,6 +184,72 @@ export function FeedbackSidebar({
         <div className="mt-3 flex flex-col gap-2">
           <InviteModal projectId={projectId} inviteToken={inviteToken} />
           <AISummaryPanel comments={comments} />
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-slate-600">
+            <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="truncate">
+              {presenceUsers.length > 0
+                ? `Live now: ${presenceUsers.join(", ")}`
+                : "No active reviewers detected"}
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onToggleScreenOnlyMode}
+              className={[
+                "flex-1 rounded-md border px-2 py-1.5 text-xs font-medium transition",
+                screenOnlyMode
+                  ? "border-amber-400 bg-amber-100 text-slate-900"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+              ].join(" ")}
+            >
+              {screenOnlyMode ? "This screen only" : "All screens"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowChecklist((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
+            >
+              <CheckSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
+              QA ({openChecklistCount})
+            </button>
+          </div>
+          {showChecklist ? (
+            <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-2">
+              {checklistItems.map((item) => (
+                <label
+                  key={item.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs text-slate-700 hover:bg-white"
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    onChange={() => onToggleChecklistItem(item.id)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-amber-500 focus:ring-amber-400"
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+              CSV
+            </button>
+            <button
+              type="button"
+              onClick={exportMarkdown}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Markdown
+            </button>
+          </div>
         </div>
       </div>
 
@@ -102,6 +276,31 @@ export function FeedbackSidebar({
           </button>
         ))}
       </div>
+      <div className="flex flex-shrink-0 gap-1 border-b border-slate-100 px-2 py-2">
+        {(
+          [
+            ["all", "All types"],
+            ["bug", "Bug"],
+            ["suggestion", "Suggestion"],
+            ["question", "Question"],
+            ["blocker", "Blocker"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTypeFilter(key)}
+            className={[
+              "rounded-md px-2 py-1 text-[11px] font-medium transition",
+              typeFilter === key
+                ? "bg-amber-100 text-slate-900"
+                : "text-slate-600 hover:bg-slate-100",
+            ].join(" ")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {loading ? (
@@ -116,7 +315,12 @@ export function FeedbackSidebar({
         ) : null}
         {!loading && !error && topLevelCount === 0 ? (
           <p className="py-6 text-center text-xs text-slate-500">
-            No comments yet. Use Comment mode on the canvas to add one.
+            No comments yet. Click on the app to get started.
+          </p>
+        ) : null}
+        {!loading && !error && topLevelCount > 0 && filteredCount === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500">
+            No comments match the active filters.
           </p>
         ) : null}
         <AnimatePresence initial={false} mode="popLayout">
@@ -136,6 +340,7 @@ export function FeedbackSidebar({
                 reactions={getReactions(c.id)}
                 replies={getReplies(c.id)}
                 onToggleEmoji={onToggleEmoji}
+                onCopyCommentLink={onCopyCommentLink}
                 onResolve={onResolveComment}
                 onEditComment={onEditComment}
                 onRequestReply={() =>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUp, Check, Pencil, Plus, RotateCcw } from "lucide-react";
+import { ArrowUp, Check, Link2, Pencil, Plus, RotateCcw } from "lucide-react";
 import type { Comment, Reaction } from "../types";
 
 const EMOJI_PICKER_SET = [
@@ -53,6 +53,7 @@ export interface CommentCardProps {
   reactions: Reaction[];
   replies: Comment[];
   onToggleEmoji: (commentId: string, emoji: string) => void;
+  onCopyCommentLink?: (comment: Comment) => void;
   onResolve: (id: string) => void;
   onEditComment?: (id: string, text: string) => void | Promise<void>;
   onRequestReply?: () => void;
@@ -71,6 +72,7 @@ export function CommentCard({
   reactions,
   replies,
   onToggleEmoji,
+  onCopyCommentLink,
   onResolve,
   onEditComment,
   onRequestReply,
@@ -188,6 +190,16 @@ export function CommentCard({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {onCopyCommentLink ? (
+            <button
+              type="button"
+              aria-label="Copy direct comment link"
+              onClick={() => onCopyCommentLink(comment)}
+              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+            >
+              <Link2 className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          ) : null}
           {onEditComment ? (
             <button
               type="button"
@@ -256,6 +268,11 @@ export function CommentCard({
           {comment.text}
         </p>
       )}
+      {comment.comment_type ? (
+        <span className="mb-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium capitalize text-slate-700">
+          {comment.comment_type}
+        </span>
+      ) : null}
       {host ? (
         <p
           className="mb-2 truncate text-[11px] text-slate-500"
