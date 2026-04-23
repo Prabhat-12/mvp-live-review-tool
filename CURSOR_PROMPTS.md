@@ -4,6 +4,25 @@
 
 ---
 
+## Designer / micro-UX pass (all phases)
+
+Apply a short **designer lens** alongside each slice — without blocking core delivery on polish.
+
+**Checklist (pick what fits the slice):**
+
+- **Empty and error states:** Clear copy plus one obvious next action (retry, create first item, open docs).
+- **Loading:** Skeletons for lists when cheap; spinners for short or blocking operations.
+- **Modals and overlays:** Escape to close, backdrop click, sensible focus; `aria-labelledby` / `aria-label` on icon-only controls.
+- **Feedback:** Toasts and inline errors that say *what* failed, not only "Error".
+- **Time:** Relative labels (`2h ago`) with full datetime in a `title` tooltip when useful.
+- **Portal consistency:** SOP shell (header, nav, breadcrumbs), card patterns (`rounded-xl border-slate-200`, `hover:border-amber-300 hover:shadow-sm`), **amber-400** primary CTAs per design system.
+- **Tokens and icons:** Follow `/design` and `.cursor/rules/design-system.mdc` — no raw hex when a Tailwind token exists; Lucide icons use `strokeWidth={1.75}`.
+- **Motion:** Respect `prefers-reduced-motion`; keep transitions subtle for tool UI.
+
+**Agent behaviour:** When you spot a low-risk micro-UX win (keyboard affordance, truncation, hover state, empty state copy), mention it to the user or implement it if it fits the current task. Do not expand scope into large redesigns mid-slice.
+
+---
+
 ## PHASE 1 — Supabase Setup (Hours 0–1)
 ```
 Read CLAUDE.md first, then do the following:
@@ -101,6 +120,8 @@ CreateProjectModal should:
 - Error handling with toast notification
 
 Use Motion for modal enter/exit animation: fade + scale from 0.95 to 1.
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -143,6 +164,8 @@ CommentPopover component:
 - Submits: { text, x_percent, y_percent, author_name from localStorage or "Anonymous" }
 
 Do NOT connect to Supabase yet in this phase — use mock data passed as props. We'll wire Supabase in Phase 5.
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -183,6 +206,8 @@ Wire AppViewer and FeedbackSidebar together in ReviewSession:
 - Shared comments state
 - Hover on CommentCard → highlight corresponding PinMarker (use hoveredCommentId state)
 - Hover on PinMarker → highlight corresponding CommentCard (scroll into view)
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -209,6 +234,8 @@ MagicLinkJoin page (/mvp-review/join/:projectId/:token):
 - Redirects to /mvp-review/project/:projectId
 
 In ReviewSession: check localStorage for reviewerSession. If present, use that name as author_name for comments. If not, use SOP portal user name.
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -238,6 +265,8 @@ Visual:
 - Unreacted: gray background
 - Count appears as small number next to emoji
 - Hover: scale 1.1 (Motion whileHover)
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -274,6 +303,8 @@ AISummaryPanel component:
 - Each issue/suggestion as a bullet point with coloured left border (red for critical, amber for suggestions, green for positives)
 
 This is intentionally mocked. The component is built API-ready — swapping mockAISummary.js for a real fetch() is the only change needed post-hackathon.
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -309,6 +340,8 @@ Final polish pass — make everything feel cohesive and demo-ready.
    - Set environment variables: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
    - Test magic link flow end-to-end on the live URL
    - Test two-tab realtime demo on the live URL — this MUST work before you present
+
+Create all new files as .tsx, not .jsx.
 ```
 
 ---
@@ -335,4 +368,6 @@ Toolbar:
 
 Colours for draw: red (#EF4444), yellow (#F59E0B), blue (#3B82F6)
 Stroke width: 3px, opacity: 0.8, linecap: round, linejoin: round
+
+Create all new files as .tsx, not .jsx.
 ```

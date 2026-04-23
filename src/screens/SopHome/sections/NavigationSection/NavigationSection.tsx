@@ -26,7 +26,12 @@ const bottomNavItems = [
   { id: "profile", IconComponent: User, path: "/profile", label: "Profile" },
 ];
 
-const systemToolsRoutes = ["/system-tools", "/status-update-tool", "/task-history-log"];
+const systemToolsRoutes = [
+  "/system-tools",
+  "/status-update-tool",
+  "/task-history-log",
+  "/mvp-review",
+];
 const activeTools = toolsRegistry.filter((t) => t.status === "active");
 
 export const NavigationSection = ({
@@ -104,25 +109,30 @@ export const NavigationSection = ({
       {showPrimaryPanel && (
         <div className="flex flex-col w-44 h-full border-l border-slate-100 py-4 px-2">
           <div className="flex flex-col gap-0.5 w-full">
-            {activeTools.map((tool) => (
-              <button
-                key={tool.id}
-                onClick={() => navigate(tool.path)}
-                className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-left transition ${
-                  location.pathname === tool.path
-                    ? "bg-amber-100 text-slate-900"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <tool.IconComponent
-                  className={`h-4 w-4 shrink-0 ${
-                    location.pathname === tool.path ? "text-slate-900" : "text-slate-400"
+            {activeTools.map((tool) => {
+              const isToolActive =
+                location.pathname === tool.path ||
+                location.pathname.startsWith(`${tool.path}/`);
+              return (
+                <button
+                  key={tool.id}
+                  onClick={() => navigate(tool.path)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
+                    isToolActive
+                      ? "bg-amber-100 text-slate-900"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
-                  strokeWidth={1.75}
-                />
-                <span className="text-xs font-medium truncate">{tool.label}</span>
-              </button>
-            ))}
+                >
+                  <tool.IconComponent
+                    className={`h-4 w-4 shrink-0 ${
+                      isToolActive ? "text-slate-900" : "text-slate-400"
+                    }`}
+                    strokeWidth={1.75}
+                  />
+                  <span className="truncate text-xs font-medium">{tool.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

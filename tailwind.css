@@ -47,3 +47,40 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+@layer components {
+  /* MVP Live Review — dot grid on slate-100; motion only on pattern layer */
+  .mvp-dot-grid {
+    position: relative;
+    background-color: theme("colors.slate.100");
+  }
+
+  .mvp-dot-grid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, theme("colors.slate.200") 38%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 26px 26px;
+    animation: mvp-dot-grid-drift 75s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mvp-dot-grid::before {
+      animation: none;
+    }
+  }
+}
+
+@keyframes mvp-dot-grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 26px 26px;
+  }
+}
