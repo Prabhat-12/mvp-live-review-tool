@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Activity, Plus } from "lucide-react";
+import { ActivityFeed } from "../components/ActivityFeed";
+import { CreateProjectModal } from "../components/CreateProjectModal";
+import { ProjectCard } from "../components/ProjectCard";
+import { useProjects } from "../hooks/useProject";
+
+export function MVPReviewHome() {
+  const navigate = useNavigate();
+  const { projects, loading, error, refetch } = useProjects();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const archivedCount = projects.filter((p) => p.status !== "active").length;
+  const visibleProjects = showArchived
+    ? projects
+    : projects.filter((p) => p.status === "active");
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-sm font-semibold text-slate-900">Projects</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={
+              activityOpen
+                ? "inline-flex items-center gap-1.5 rounded-md border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-medium text-slate-900"
+                : "inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            }
+            onClick={() => setActivityOpen((v) => !v)}
+          >
+            <Activity className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Activity
+          </button>
+          {archivedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowArchived((v) => !v)}
+              className={
+                showArchived
+                  ? "inline-flex items-center gap-1.5 rounded-md border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-medium text-slate-900"
+                  : "inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              }
+            >
+              Archived ({archivedCount})
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 hover:bg-amber-500"
+            onClick={() => setModalOpen(true)}
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            New project
+          </button>
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1 gap-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
+          {loading ? (
+            <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-slate-200 bg-white py-16">
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-amber-400" />
+            </div>
+          ) : null}
+
+          {!loading && error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              <p className="font-medium">Could not load projects</p>
+              <p className="mt-1 text-xs">{error}</p>
+              <button
+                type="button"
+                className="mt-3 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                onClick={() => void refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+
+          {!loading && !error && visibleProjects.length === 0 ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm">
+              <p className="text-sm text-slate-500">
+                {projects.length === 0
+                  ? "No projects yet. Create your first review."
+                  : "All projects are archived. Use “Archived” above to show them, or restore a project from the card menu."}
+              </p>
+            </div>
+          ) : null}
+
+          {!loading && !error && visibleProjects.length > 0 ? (
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleProjects.map((p) => (
+                <ProjectCard
+                  key={p.id}
+                  project={p}
+                  onProjectUpdated={() => void refetch()}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <ActivityFeed
+          isOpen={activityOpen}
+          onClose={() => setActivityOpen(false)}
+          projects={projects}
+        />
+      </div>
+
+      <CreateProjectModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onCreated={(id) => {
+          void refetch();
+          navigate(`/mvp-review/project/${id}`);
+        }}
+      />
+    </div>
+  );
+}
