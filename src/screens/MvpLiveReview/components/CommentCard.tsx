@@ -53,7 +53,9 @@ export interface CommentCardProps {
   reactions: Reaction[];
   replies: Comment[];
   onToggleEmoji: (commentId: string, emoji: string) => void;
-  onCopyCommentLink?: (comment: Comment) => void;
+  onCopyCommentLink?: (
+    comment: Comment,
+  ) => "success" | "manual" | "error" | Promise<"success" | "manual" | "error">;
   onResolve: (id: string) => void;
   onEditComment?: (id: string, text: string) => void | Promise<void>;
   onRequestReply?: () => void;
@@ -91,6 +93,9 @@ export function CommentCard({
   const [editing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState(comment.text);
   const [replyText, setReplyText] = useState("");
+  const [copyState, setCopyState] = useState<
+    "idle" | "success" | "manual" | "error"
+  >("idle");
   const pickerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -118,6 +123,12 @@ export function CommentCard({
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [pickerOpen]);
+
+  useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1400);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
 
   const grouped = useMemo(() => {
     const m = new Map<string, { count: number; mine: boolean }>();
@@ -158,6 +169,12 @@ export function CommentCard({
     setReplyText("");
   };
 
+  const handleCopyLink = async () => {
+    if (!onCopyCommentLink) return;
+    const result = await Promise.resolve(onCopyCommentLink(comment));
+    setCopyState(result);
+  };
+
   return (
     <motion.div
       layout
@@ -193,9 +210,26 @@ export function CommentCard({
           {onCopyCommentLink ? (
             <button
               type="button"
-              aria-label="Copy direct comment link"
-              onClick={() => onCopyCommentLink(comment)}
-              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+              aria-label={
+                copyState === "success"
+                  ? "Comment link copied"
+                  : copyState === "manual"
+                    ? "Comment link ready for manual copy"
+                  : copyState === "error"
+                    ? "Comment link copy failed"
+                    : "Copy direct comment link"
+              }
+              onClick={() => void handleCopyLink()}
+              className={[
+                "rounded-lg border bg-white p-1.5 transition",
+                copyState === "success"
+                  ? "border-emerald-300 text-emerald-700"
+                  : copyState === "manual"
+                    ? "border-amber-300 text-amber-700"
+                  : copyState === "error"
+                    ? "border-red-300 text-red-700"
+                    : "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800",
+              ].join(" ")}
             >
               <Link2 className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -272,6 +306,21 @@ export function CommentCard({
         <span className="mb-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium capitalize text-slate-700">
           {comment.comment_type}
         </span>
+      ) : null}
+      {copyState === "success" ? (
+        <p className="mb-2 text-[11px] font-medium text-emerald-700">
+          Link copied
+        </p>
+      ) : null}
+      {copyState === "manual" ? (
+        <p className="mb-2 text-[11px] font-medium text-amber-700">
+          Copy from prompt
+        </p>
+      ) : null}
+      {copyState === "error" ? (
+        <p className="mb-2 text-[11px] font-medium text-red-700">
+          Copy failed
+        </p>
       ) : null}
       {host ? (
         <p
