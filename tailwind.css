@@ -49,10 +49,10 @@
 }
 
 @layer components {
-  /* MVP Live Review — dot grid on slate-100; motion only on pattern layer */
+  /* MVP Live Review — white canvas + light grey dots (dashboard index only) */
   .mvp-dot-grid {
     position: relative;
-    background-color: theme("colors.slate.100");
+    background-color: theme("colors.white");
   }
 
   .mvp-dot-grid::before {
@@ -62,11 +62,11 @@
     pointer-events: none;
     background-image: radial-gradient(
       circle,
-      color-mix(in srgb, theme("colors.slate.200") 38%, transparent) 1px,
+      color-mix(in srgb, theme("colors.slate.300") 32%, transparent) 1px,
       transparent 1px
     );
-    background-size: 26px 26px;
-    animation: mvp-dot-grid-drift 75s linear infinite;
+    background-size: 22px 22px;
+    animation: mvp-dot-grid-drift 90s linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -81,6 +81,6 @@
     background-position: 0 0;
   }
   100% {
-    background-position: 26px 26px;
+    background-position: 22px 22px;
   }
 }
