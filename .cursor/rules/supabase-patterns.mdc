@@ -1,0 +1,50 @@
+---
+description: Apply when writing any Supabase queries, hooks, or real-time subscriptions
+globs: ["src/lib/supabase.js", "src/hooks/**/*.js"]
+alwaysApply: false
+---
+
+# Supabase Patterns — MVP Live Review Tool
+
+## Client setup
+- Supabase client lives ONLY in `src/lib/supabase.js`. Import from there — never initialise a new client elsewhere.
+- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+
+## Query patterns
+- All Supabase calls go inside custom hooks in `src/hooks/` — never directly inside components.
+- Always handle loading and error states: `const [data, setData] = useState(null)` + `const [loading, setLoading] = useState(true)` + `const [error, setError] = useState(null)`.
+- Always use `.select()` with explicit column names — never `.select('*')` in production code.
+
+## Realtime subscriptions
+- Subscribe in `useEffect` with a cleanup function that calls `channel.unsubscribe()`.
+- Pattern:
+```js
+useEffect(() => {
+  const channel = supabase
+    .channel('comments-' + projectId)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'comments',
+      filter: `project_id=eq.${projectId}`
+    }, (payload) => {
+      setComments(prev => [...prev, payload.new])
+    })
+    .subscribe()
+  return () => channel.unsubscribe()
+}, [projectId])
+```
+
+## Optimistic UI (reactions)
+- Update local state immediately on user action.
+- Fire Supabase insert in background.
+- On error: revert local state and show toast error.
+
+## Row Level Security
+- For the hackathon: RLS can be disabled on all tables (internal tool, no sensitive data).
+- Note this in comments so it's not forgotten post-hackathon.
+
+## Do not
+- Do not use Supabase auth — authentication is handled by the existing SOP portal.
+- Do not call `.subscribe()` at the module level — only inside useEffect hooks.
+- Do not use `.upsert()` for reactions — use separate insert/delete based on whether the reaction exists.

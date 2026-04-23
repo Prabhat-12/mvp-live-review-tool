@@ -1,0 +1,39 @@
+---
+description: Apply when creating or editing React components in the mvp-review feature
+globs: ["src/components/mvp-review/**/*.jsx", "src/pages/**/*.jsx"]
+alwaysApply: false
+---
+
+# UI Component Standards — MVP Live Review Tool
+
+## Component rules
+- Functional components only. No class components.
+- One component per file. File name = component name.
+- Props must be destructured at the top of the function.
+- Use `clsx` for conditional className logic — never string concatenation.
+- All interactive elements must have a `cursor-pointer` class and visible focus state.
+
+## Tailwind usage
+- Use Tailwind utility classes exclusively — no inline styles except for dynamic values (e.g. pin coordinates from JS variables).
+- For dynamic positioning (pin x/y coordinates): use inline style `style={{ left: \`\${x}%\`, top: \`\${y}%\` }}` — Tailwind cannot handle runtime values.
+- Colour palette: amber-500 for primary accent (pins, active states), gray-100/200 for backgrounds, white for card surfaces.
+- Border radius: rounded-lg for cards, rounded-full for pins and avatars.
+- Shadows: shadow-sm only — never shadow-xl or drop-shadow.
+
+## Motion (framer-motion) animation patterns
+- Pin drop: `initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 17 }}`
+- Comment slide in: `initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.2, ease: 'easeOut' }}`
+- Resolve fade: `animate={{ opacity: 0.4 }} transition={{ duration: 0.3 }}`
+- Always wrap animations: `<AnimatePresence>` for enter/exit, `motion.div` for animated elements.
+- Always include: `@media (prefers-reduced-motion: reduce)` — set `transition={{ duration: 0 }}` in reduced motion context.
+
+## Accessibility
+- All buttons: `aria-label` if icon-only.
+- All modals: `role="dialog"`, `aria-modal="true"`, trap focus inside.
+- Colour contrast: never use gray-300 text on white — minimum gray-500.
+
+## Do not
+- Do not use `any` TypeScript type (if types are added later).
+- Do not create components longer than 150 lines — split into sub-components.
+- Do not use `useEffect` for derived state — compute it inline.
+- Do not fetch data inside components — use custom hooks from src/hooks/.

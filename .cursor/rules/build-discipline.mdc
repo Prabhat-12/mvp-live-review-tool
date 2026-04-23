@@ -1,0 +1,49 @@
+---
+description: Apply always during the hackathon build to maintain pace and quality
+globs: ["src/**/*"]
+alwaysApply: true
+---
+
+# Build Discipline — Hackathon Mode
+
+## Core principle
+One slice at a time. A slice = one component or one hook, fully working, before moving to the next.
+
+## Before writing any code
+1. State what you're building in one sentence.
+2. Identify the smallest working version of it.
+3. Build that. Not more.
+
+## Quality gates per slice
+- Component renders without errors ✓
+- Data flows in and displays correctly ✓
+- Loading state handled ✓
+- Error state handled ✓
+- Animation added if this is a user-facing interaction ✓
+
+## What to skip in hackathon mode
+- Unit tests (manual testing only)
+- TypeScript strict mode
+- Code splitting / lazy loading
+- Error boundaries
+- i18n / localisation
+- Comments in code (except TODO markers)
+
+## What to never skip
+- Loading states (judges will test on slow connections)
+- Error messages (failing silently looks broken)
+- The two-tab realtime demo working end-to-end
+
+## Commit discipline
+- Commit after every working slice: `git commit -m "feat: [component name] working"`
+- Never commit broken code — a working old version is better than broken new code
+
+## Context window hygiene
+- Start each Cursor session by referencing CLAUDE.md
+- Reference only the component you're currently building — don't paste the whole codebase
+- When stuck: describe the specific problem, paste only the relevant 20-40 lines
+
+## The non-negotiable build order
+Do not skip ahead. Do not build polish before core features work.
+1. Supabase tables → 2. Routing → 3. Dashboard → 4. AppViewer (iframe + pins) → 
+5. Sidebar (comments + realtime) → 6. Magic link → 7. Reactions → 8. AI Summary → 9. Polish
