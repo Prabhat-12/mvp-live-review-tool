@@ -25,13 +25,28 @@ const DRAW_COLORS: { hex: string; label: string }[] = [
   { hex: "#3B82F6", label: "Blue" },
 ];
 
+const FALLBACK_HOSTS = new Set(["example.com", "www.example.com"]);
+
+function isFallbackPageUrl(u: string | undefined): boolean {
+  if (!u) return true;
+  const trimmed = u.trim();
+  if (!trimmed) return true;
+  try {
+    const host = new URL(trimmed).hostname;
+    return FALLBACK_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 function normalizePageUrl(u: string) {
   return u.trim().replace(/\/$/, "") || "";
 }
 
 /**
  * Pins show only when the comment's stored page_url matches the URL in the toolbar.
- * Untagged comments are treated as tagged at the iframe root.
+ * Untagged comments (or those saved with the fallback placeholder) are treated as
+ * tagged at the iframe root.
  * Comments stored only as the project root are hidden once the toolbar is set to a
  * deeper path (e.g. /dashboard) so login-at-root pins do not appear on inner routes.
  */
@@ -43,7 +58,8 @@ function matchesCurrentPage(
   const cur = normalizePageUrl(current);
   const base = normalizePageUrl(iframeUrl);
   const raw = comment.page_url?.trim();
-  const tagged = raw ? normalizePageUrl(raw) : base;
+  // Treat legacy example.com URLs the same as untagged.
+  const tagged = raw && !isFallbackPageUrl(raw) ? normalizePageUrl(raw) : base;
 
   if (tagged === cur) return true;
 
@@ -263,6 +279,8 @@ export function AppViewer({
     [comments, currentPageUrl, projectUrl, screenOnlyMode],
   );
 
+  // Annotations are always page-scoped regardless of the screenOnlyMode toggle —
+  // a stroke drawn on the login page has no meaning on a different route.
   const annotationPaths = useMemo<AnnotationPath[][]>(
     () =>
       comments
@@ -272,11 +290,10 @@ export function AppViewer({
             c.status === "open" &&
             Array.isArray(c.annotation_data) &&
             (c.annotation_data?.length ?? 0) > 0 &&
-            (!screenOnlyMode ||
-              matchesCurrentPage(c, currentPageUrl, projectUrl)),
+            matchesCurrentPage(c, currentPageUrl, projectUrl),
         )
         .map((c) => c.annotation_data as AnnotationPath[]),
-    [comments, currentPageUrl, projectUrl, screenOnlyMode],
+    [comments, currentPageUrl, projectUrl],
   );
 
   const pinOrder = useMemo(() => {
@@ -605,11 +622,13 @@ export function AppViewer({
           onPointerCancel={handleDrawPointerCancel}
         />
 
-        <AnnotationCanvas
-          livePath={pendingAnnotation?.d ?? drawLivePath}
-          color={drawColor}
-          savedAnnotations={annotationPaths}
-        />
+        {drawOn && (
+          <AnnotationCanvas
+            livePath={pendingAnnotation?.d ?? drawLivePath}
+            color={drawColor}
+            savedAnnotations={annotationPaths}
+          />
+        )}
 
         {commentOn ? (
           <div className="pointer-events-none absolute inset-0 z-20">

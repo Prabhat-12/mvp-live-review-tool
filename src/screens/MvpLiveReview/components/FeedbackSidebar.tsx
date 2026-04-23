@@ -11,6 +11,16 @@ export type CommentFilter = "all" | "open" | "resolved";
 type CommentTypeFilter = "all" | CommentType;
 type ChecklistItem = { id: string; label: string; checked: boolean };
 
+const FALLBACK_HOSTS_SB = new Set(["example.com", "www.example.com"]);
+function isFallbackPageUrl(u: string): boolean {
+  if (!u) return true;
+  try {
+    return FALLBACK_HOSTS_SB.has(new URL(u).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export interface FeedbackSidebarProps {
   projectId: string;
   currentUser: string;
@@ -35,7 +45,9 @@ export interface FeedbackSidebarProps {
   registerCardRef: (id: string, el: HTMLDivElement | null) => void;
   getReactions: (commentId: string) => Reaction[];
   onToggleEmoji: (commentId: string, emoji: string) => void;
-  onCopyCommentLink: (comment: Comment) => void;
+  onCopyCommentLink: (
+    comment: Comment,
+  ) => "success" | "manual" | "error" | Promise<"success" | "manual" | "error">;
 }
 
 export function FeedbackSidebar({
@@ -74,7 +86,9 @@ export function FeedbackSidebar({
     const top = comments.filter((c) => !c.parent_comment_id);
     return top.filter((c) => {
       if (screenOnlyMode) {
-        const tagged = (c.page_url ?? "").trim().replace(/\/$/, "");
+        const raw = (c.page_url ?? "").trim();
+        // Legacy comments saved with example.com are treated as untagged (root-level).
+        const tagged = raw && !isFallbackPageUrl(raw) ? raw.replace(/\/$/, "") : normalizedCurrent;
         if (tagged !== normalizedCurrent) return false;
       }
       if (filter === "open" && c.status !== "open") return false;

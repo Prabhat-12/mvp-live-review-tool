@@ -20,6 +20,20 @@ import type { Comment, CommentCreateInput } from "../types";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase";
 
 const FALLBACK_PROJECT_URL = "https://example.com";
+
+const INVALID_PAGE_URLS = new Set([
+  "example.com",
+  "https://example.com",
+  "http://example.com",
+  "https://example.com/",
+  "http://example.com/",
+]);
+
+function isFallbackUrl(url: string | undefined): boolean {
+  if (!url) return true;
+  const trimmed = url.trim();
+  return !trimmed || INVALID_PAGE_URLS.has(trimmed) || trimmed === FALLBACK_PROJECT_URL;
+}
 const REVIEW_CHECKLIST_STORAGE_KEY = "mvp_review_checklist_v1";
 const DEFAULT_CHECKLIST_ITEMS = [
   { id: "loading-state", label: "Loading state is visible and clear" },
@@ -166,7 +180,8 @@ export function ReviewSession() {
       setCurrentPageUrl(viewerUrl);
       return;
     }
-    setCurrentPageUrl((prev) => (prev.trim() ? prev : viewerUrl));
+    // Replace the fallback placeholder once the real project URL is available.
+    setCurrentPageUrl((prev) => (isFallbackUrl(prev) ? viewerUrl : prev));
   }, [projectId, viewerUrl]);
 
   useEffect(() => {
@@ -336,8 +351,11 @@ export function ReviewSession() {
 
   const handleCommentAdd = useCallback(
     async (data: CommentCreateInput) => {
-      const page =
-        (data.page_url && data.page_url.trim()) || currentPageUrl.trim() || undefined;
+      const candidate =
+        data.page_url?.trim() ||
+        currentPageUrl.trim();
+      // Never persist the fallback placeholder as a page URL.
+      const page = isFallbackUrl(candidate) ? undefined : candidate;
       if (supabaseLive) {
         const { error } = await addComment({ ...data, page_url: page });
         if (error) toast.error(error.message);
@@ -451,8 +469,12 @@ export function ReviewSession() {
         await navigator.clipboard.writeText(directUrl);
         toast.success("Comment link copied");
         setSearchParams(params, { replace: true });
+        return "success" as const;
       } catch {
-        toast.error("Could not copy comment link");
+        setSearchParams(params, { replace: true });
+        window.prompt("Clipboard blocked. Copy this comment link:", directUrl);
+        toast("Manual copy prompt opened");
+        return "manual" as const;
       }
     },
     [searchParams, setSearchParams],
