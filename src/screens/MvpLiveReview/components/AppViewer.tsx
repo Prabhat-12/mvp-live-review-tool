@@ -78,6 +78,8 @@ export interface AppViewerProps {
   onCommentAdd: (data: CommentCreateInput) => void | Promise<void>;
   onThreadReply: (parent: Comment, text: string) => void | Promise<void>;
   onResolveComment: (id: string) => void | Promise<void>;
+  requestedActivePinId?: string | null;
+  onActivePinChange?: (id: string | null) => void;
   hoveredCommentId?: string | null;
   onPinHover?: (commentId: string) => void;
   onPinLeave?: () => void;
@@ -93,6 +95,8 @@ export function AppViewer({
   onCommentAdd,
   onThreadReply,
   onResolveComment,
+  requestedActivePinId = null,
+  onActivePinChange,
   hoveredCommentId = null,
   onPinHover,
   onPinLeave,
@@ -125,6 +129,7 @@ export function AppViewer({
   const urlInputRef = useRef<HTMLInputElement>(null);
   const drawIsDrawingRef = useRef(false);
   const drawPathRef = useRef<string | null>(null);
+  const previousModeRef = useRef<"navigate" | "comment" | "draw">("navigate");
 
   const trustedOrigin = useMemo(
     () => getTrustedOrigin(projectUrl),
@@ -197,6 +202,10 @@ export function AppViewer({
       return currentPageUrl || "/";
     }
   }, [currentPageUrl]);
+  const isAtProjectRoot = useMemo(
+    () => normalizePageUrl(currentPageUrl) === normalizePageUrl(projectUrl),
+    [currentPageUrl, projectUrl],
+  );
 
   const toggleCommentMode = useCallback(() => {
     setMode((m) => (m === "comment" ? "navigate" : "comment"));
@@ -252,6 +261,20 @@ export function AppViewer({
   useEffect(() => {
     setActivePinId(null);
   }, [currentPageUrl]);
+
+  useEffect(() => {
+    if (requestedActivePinId === undefined) return;
+    setActivePinId(requestedActivePinId);
+    if (requestedActivePinId) {
+      setMode("comment");
+      setPendingPin(null);
+      setPendingAnnotation(null);
+    }
+  }, [requestedActivePinId]);
+
+  useEffect(() => {
+    onActivePinChange?.(activePinId);
+  }, [activePinId, onActivePinChange]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -449,152 +472,171 @@ export function AppViewer({
 
   const commentOn = mode === "comment";
   const drawOn = mode === "draw";
+  const showScopeHint = (commentOn || drawOn) && isAtProjectRoot;
+
+  useEffect(() => {
+    const prevMode = previousModeRef.current;
+    previousModeRef.current = mode;
+    const enteredMarkingMode =
+      (mode === "comment" || mode === "draw") &&
+      prevMode !== "comment" &&
+      prevMode !== "draw";
+    if (!enteredMarkingMode || !isAtProjectRoot) return;
+    openUrlEdit();
+  }, [mode, isAtProjectRoot, openUrlEdit]);
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
-      <div className="flex h-10 flex-shrink-0 items-center gap-2 border-b border-slate-200 px-2">
-        {editingUrl ? (
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <input
-              ref={urlInputRef}
-              type="url"
-              value={draftUrl}
-              onChange={(e) => setDraftUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitUrlEdit();
-                if (e.key === "Escape") cancelUrlEdit();
-              }}
-              onBlur={commitUrlEdit}
-              aria-label="Set current screen URL"
-              className="min-w-0 flex-1 rounded-lg border border-amber-400 bg-white px-2 py-1 text-xs text-slate-700 outline-none"
-              placeholder={projectUrl}
-            />
+      <div className="flex flex-shrink-0 flex-col border-b border-slate-200">
+        <div className="flex h-10 items-center gap-2 px-2">
+          {editingUrl ? (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <input
+                ref={urlInputRef}
+                type="url"
+                value={draftUrl}
+                onChange={(e) => setDraftUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitUrlEdit();
+                  if (e.key === "Escape") cancelUrlEdit();
+                }}
+                onBlur={commitUrlEdit}
+                aria-label="Set current screen URL"
+                className="min-w-0 flex-1 rounded-lg border border-amber-400 bg-white px-2 py-1 text-xs text-slate-700 outline-none"
+                placeholder={projectUrl}
+              />
+              <button
+                type="button"
+                aria-label="Cancel"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  cancelUrlEdit();
+                }}
+                className="shrink-0 rounded-md p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              aria-label="Cancel"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                cancelUrlEdit();
-              }}
-              className="shrink-0 rounded-md p-1 text-slate-400 hover:text-slate-700"
-            >
-              <X className="h-4 w-4" strokeWidth={1.75} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={openUrlEdit}
-            title={currentPageUrl || projectUrl}
-            aria-label="Edit current screen URL"
-            className={[
-              "group flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-2 py-1 text-left transition",
-              routeSyncSource === "live"
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-slate-200 bg-slate-50 hover:border-slate-300",
-            ].join(" ")}
-          >
-            {routeSyncSource === "live" ? (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
-                <Radio className="h-2.5 w-2.5" strokeWidth={2.5} />
-                Live
-              </span>
-            ) : (
-              <Pencil
-                className="h-3 w-3 shrink-0 text-slate-400 transition group-hover:text-slate-600"
-                strokeWidth={1.75}
-              />
-            )}
-            <span
+              onClick={openUrlEdit}
+              title={currentPageUrl || projectUrl}
+              aria-label="Edit current screen URL"
               className={[
-                "min-w-0 flex-1 truncate font-mono text-xs",
+                "group flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-2 py-1 text-left transition",
                 routeSyncSource === "live"
-                  ? "text-emerald-800"
-                  : "text-slate-600",
+                  ? "border-emerald-200 bg-emerald-50"
+                  : "border-slate-200 bg-slate-50 hover:border-slate-300",
               ].join(" ")}
             >
-              {displayPath}
-            </span>
-            {routeSyncSource !== "live" ? (
-              <Pencil
-                className="h-3 w-3 shrink-0 text-transparent transition group-hover:text-slate-400"
-                strokeWidth={1.75}
-              />
-            ) : null}
-          </button>
-        )}
-
-        <div className="flex flex-shrink-0 items-center gap-1">
-          <button
-            type="button"
-            aria-label="Toggle comment mode"
-            aria-pressed={commentOn}
-            onClick={toggleCommentMode}
-            className={[
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition",
-              commentOn
-                ? "bg-amber-400 text-slate-900"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-            ].join(" ")}
-          >
-            <MessageSquarePlus className="h-4 w-4" strokeWidth={1.75} />
-            Comment
-            {!commentOn ? (
-              <kbd className="ml-1 rounded bg-slate-100 px-1 font-mono text-[10px] font-normal text-slate-500">
-                C
-              </kbd>
-            ) : null}
-          </button>
-
-          <button
-            type="button"
-            aria-label="Toggle draw mode"
-            aria-pressed={drawOn}
-            onClick={toggleDrawMode}
-            className={[
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition",
-              drawOn
-                ? "bg-amber-400 text-slate-900"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-            ].join(" ")}
-          >
-            <Pen className="h-4 w-4" strokeWidth={1.75} />
-            Draw
-            {!drawOn ? (
-              <kbd className="ml-1 rounded bg-slate-100 px-1 font-mono text-[10px] font-normal text-slate-500">
-                D
-              </kbd>
-            ) : null}
-          </button>
-
-          {drawOn ? (
-            <div className="ml-1 flex items-center gap-1">
-              {DRAW_COLORS.map(({ hex, label }) => (
-                <button
-                  key={hex}
-                  type="button"
-                  aria-label={`Draw color: ${label}`}
-                  onClick={() => setDrawColor(hex)}
-                  className="h-5 w-5 rounded-full transition"
-                  style={{
-                    backgroundColor: hex,
-                    outline:
-                      drawColor === hex
-                        ? `2px solid ${hex}`
-                        : "2px solid transparent",
-                    outlineOffset: "2px",
-                    opacity: drawColor === hex ? 1 : 0.5,
-                  }}
+              {routeSyncSource === "live" ? (
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                  <Radio className="h-2.5 w-2.5" strokeWidth={2.5} />
+                  Live
+                </span>
+              ) : (
+                <Pencil
+                  className="h-3 w-3 shrink-0 text-slate-400 transition group-hover:text-slate-600"
+                  strokeWidth={1.75}
                 />
-              ))}
-            </div>
-          ) : null}
+              )}
+              <span
+                className={[
+                  "min-w-0 flex-1 truncate font-mono text-xs",
+                  routeSyncSource === "live"
+                    ? "text-emerald-800"
+                    : "text-slate-600",
+                ].join(" ")}
+              >
+                {displayPath}
+              </span>
+              {routeSyncSource !== "live" ? (
+                <Pencil
+                  className="h-3 w-3 shrink-0 text-transparent transition group-hover:text-slate-400"
+                  strokeWidth={1.75}
+                />
+              ) : null}
+            </button>
+          )}
+
+          <div className="flex flex-shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-label="Toggle comment mode"
+              aria-pressed={commentOn}
+              onClick={toggleCommentMode}
+              className={[
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition",
+                commentOn
+                  ? "bg-amber-400 text-slate-900"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+              ].join(" ")}
+            >
+              <MessageSquarePlus className="h-4 w-4" strokeWidth={1.75} />
+              Comment
+              {!commentOn ? (
+                <kbd className="ml-1 rounded bg-slate-100 px-1 font-mono text-[10px] font-normal text-slate-500">
+                  C
+                </kbd>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              aria-label="Toggle draw mode"
+              aria-pressed={drawOn}
+              onClick={toggleDrawMode}
+              className={[
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition",
+                drawOn
+                  ? "bg-amber-400 text-slate-900"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+              ].join(" ")}
+            >
+              <Pen className="h-4 w-4" strokeWidth={1.75} />
+              Draw
+              {!drawOn ? (
+                <kbd className="ml-1 rounded bg-slate-100 px-1 font-mono text-[10px] font-normal text-slate-500">
+                  D
+                </kbd>
+              ) : null}
+            </button>
+
+            {drawOn ? (
+              <div className="ml-1 flex items-center gap-1">
+                {DRAW_COLORS.map(({ hex, label }) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={`Draw color: ${label}`}
+                    onClick={() => setDrawColor(hex)}
+                    className="h-5 w-5 rounded-full transition"
+                    style={{
+                      backgroundColor: hex,
+                      outline:
+                        drawColor === hex
+                          ? `2px solid ${hex}`
+                          : "2px solid transparent",
+                      outlineOffset: "2px",
+                      opacity: drawColor === hex ? 1 : 0.5,
+                    }}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
+        {showScopeHint ? (
+          <div className="mx-2 mb-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-slate-700">
+            Pins tag to root URL - update the URL above to scope to a specific screen.
+          </div>
+        ) : null}
       </div>
 
       <div
         ref={containerRef}
-        className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl border border-t-0 border-slate-200 bg-slate-50"
+        className="relative min-h-0 flex-1 overflow-hidden bg-slate-50"
       >
         <iframe
           ref={iframeRef}

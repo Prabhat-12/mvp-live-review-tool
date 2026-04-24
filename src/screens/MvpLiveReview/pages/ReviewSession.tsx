@@ -134,6 +134,8 @@ export function ReviewSession() {
   const [demoComments, setDemoComments] = useState<Comment[]>(DEMO_COMMENTS);
   const [hoveredCommentId, setHoveredCommentId] = useState<string | null>(null);
   const [screenOnlyMode, setScreenOnlyMode] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [requestedActivePinId, setRequestedActivePinId] = useState<string | null>(null);
   const [presenceUsers, setPresenceUsers] = useState<string[]>([]);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -507,14 +509,24 @@ export function ReviewSession() {
       ) : null}
 
       {!projectLoading && projectError ? (
-        <div className="flex min-h-[280px] flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
+        <div className="flex min-h-[280px] flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="text-sm font-medium text-red-800">{projectError}</p>
+          <p className="text-xs text-red-700">
+            The project may have been deleted or you may not have access.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/mvp-review")}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 transition hover:bg-slate-50"
+          >
+            Back to projects
+          </button>
         </div>
       ) : null}
 
       {showAppViewer ? (
         <div className="flex h-[calc(100vh-170px)] min-h-[420px]">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-slate-200 bg-white shadow-sm">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white">
             {!isSupabaseConfigured ? (
               <div className="flex-shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-slate-700">
                 Demo preview — configure Supabase to sync comments and
@@ -532,6 +544,8 @@ export function ReviewSession() {
                 onCommentAdd={handleCommentAdd}
                 onThreadReply={handleThreadReply}
                 onResolveComment={handleResolve}
+                requestedActivePinId={requestedActivePinId}
+                onActivePinChange={setRequestedActivePinId}
                 hoveredCommentId={hoveredCommentId}
                 onPinHover={handlePinHover}
                 onPinLeave={handlePinLeave}
@@ -560,13 +574,15 @@ export function ReviewSession() {
             error={sidebarCommentsError}
             onResolveComment={handleResolve}
             onEditComment={handleEditComment}
-            onThreadReply={handleThreadReply}
             getReplies={getReplies}
             hoveredCommentId={hoveredCommentId}
             onHoverComment={setHoveredCommentId}
             registerCardRef={registerCardRef}
             getReactions={getReactions}
             onToggleEmoji={handleToggleEmoji}
+            onActivatePin={setRequestedActivePinId}
+            isCollapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
             onCopyCommentLink={copyCommentLink}
           />
         </div>

@@ -43,7 +43,7 @@ function MvpReviewScrollBody() {
   return (
     <div
       className={cn(
-        "min-w-0 px-6 py-6",
+        "min-w-0 py-4",
         indexMatch != null
           ? "mvp-dot-grid min-h-[calc(100dvh-8.5rem)]"
           : "min-h-full",
