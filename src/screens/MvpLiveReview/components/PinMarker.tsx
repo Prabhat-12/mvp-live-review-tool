@@ -59,7 +59,7 @@ export function PinMarker({
             "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold shadow-sm transition",
             isResolved
               ? "bg-slate-300 text-slate-500 opacity-60"
-              : "bg-amber-400 text-white",
+              : "bg-amber-400 text-slate-900",
             isHighlighted ? "ring-2 ring-amber-500 ring-offset-1 ring-offset-white" : "",
           ].join(" ")}
         >

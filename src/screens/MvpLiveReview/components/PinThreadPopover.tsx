@@ -7,22 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUp, Check, RotateCcw } from "lucide-react";
+import { ArrowUp, Check, RotateCcw, X } from "lucide-react";
 import type { Comment } from "../types";
+import { formatRelative } from "../lib/formatRelative";
 
 const CARD_W = 288;
 const CARD_H = 220;
 
-function formatTime(iso: string) {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 function initials(name: string) {
   const p = name.trim().split(/\s+/).filter(Boolean);
@@ -111,23 +102,36 @@ export function PinThreadPopover({
             <p className="truncate text-xs font-semibold text-slate-900">
               {comment.author_name}
             </p>
-            <p className="text-[11px] text-slate-400">
-              {formatTime(comment.created_at)}
+            <p
+              className="text-[11px] text-slate-400"
+              title={formatRelative(comment.created_at).full}
+            >
+              {formatRelative(comment.created_at).label}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          aria-label={resolved ? "Mark open" : "Mark resolved"}
-          onClick={() => void Promise.resolve(onResolve())}
-          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
-        >
-          {resolved ? (
-            <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-          ) : (
-            <Check className="h-4 w-4" strokeWidth={1.75} />
-          )}
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            aria-label={resolved ? "Mark open" : "Mark resolved"}
+            onClick={() => void Promise.resolve(onResolve())}
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+          >
+            {resolved ? (
+              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <Check className="h-4 w-4" strokeWidth={1.75} />
+            )}
+          </button>
+          <button
+            type="button"
+            aria-label="Close thread"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </div>
       </div>
       <div className="max-h-[140px] overflow-y-auto px-3 py-2">
         <p

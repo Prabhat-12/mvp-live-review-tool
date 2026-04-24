@@ -4,6 +4,7 @@ import { Archive, ExternalLink, RotateCcw } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../../../lib/supabase";
 import type { Project } from "../hooks/useProject";
+import { formatRelative } from "../lib/formatRelative";
 
 type ProjectCardProps = {
   project: Project;
@@ -18,15 +19,6 @@ function extractDomain(url: string) {
   }
 }
 
-function formatCreatedAt(iso: string) {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 function initialsFromName(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -181,7 +173,9 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
         <p className="text-xs text-slate-400">
           Added by <span className="font-medium text-slate-600">{creatorLabel}</span>
           {" · "}
-          {formatCreatedAt(project.created_at)}
+          <span title={formatRelative(project.created_at).full}>
+            {formatRelative(project.created_at).label}
+          </span>
         </p>
 
         <button
