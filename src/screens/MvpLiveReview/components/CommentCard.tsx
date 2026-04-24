@@ -63,11 +63,11 @@ export function CommentCard({
   const resolved = comment.status === "resolved";
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [draftText, setDraftText] = useState(comment.text);
+  const [draftText, setDraftText] = useState(comment.text ?? "");
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!editing) setDraftText(comment.text);
+    if (!editing) setDraftText(comment.text ?? "");
   }, [comment.text, editing]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export function CommentCard({
   const onDraftKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      setDraftText(comment.text);
+      setDraftText(comment.text ?? "");
       setEditing(false);
     }
   };
@@ -175,7 +175,7 @@ export function CommentCard({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setDraftText(comment.text);
+                    setDraftText(comment.text ?? "");
                     setEditing(false);
                   }}
                   className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
@@ -197,14 +197,16 @@ export function CommentCard({
               </div>
             </div>
           ) : (
-            <p
-              className={[
-                "mt-1 text-sm text-slate-700",
-                resolved ? "line-through opacity-50" : "",
-              ].join(" ")}
-            >
-              {comment.text}
-            </p>
+            comment.text ? (
+              <p
+                className={[
+                  "mt-1 text-sm text-slate-700",
+                  resolved ? "line-through opacity-50" : "",
+                ].join(" ")}
+              >
+                {comment.text}
+              </p>
+            ) : null
           )}
         </div>
 
@@ -256,7 +258,7 @@ export function CommentCard({
                   type="button"
                   onClick={() => {
                     setEditing(true);
-                    setDraftText(comment.text);
+                    setDraftText(comment.text ?? "");
                     setMenuOpen(false);
                   }}
                   className="mb-2 inline-flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-slate-700 transition hover:bg-slate-50"

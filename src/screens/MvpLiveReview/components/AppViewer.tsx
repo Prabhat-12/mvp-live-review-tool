@@ -103,6 +103,8 @@ export function AppViewer({
 }: AppViewerProps) {
   const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<"navigate" | "comment" | "draw">("navigate");
+  const commentOn = mode === "comment";
+  const drawOn = mode === "draw";
   const [drawColor, setDrawColor] = useState(DRAW_COLORS[0].hex);
   const [drawLivePath, setDrawLivePath] = useState<string | null>(null);
   const [pendingAnnotation, setPendingAnnotation] = useState<{
@@ -123,6 +125,9 @@ export function AppViewer({
   >("idle");
   const [editingUrl, setEditingUrl] = useState(false);
   const [draftUrl, setDraftUrl] = useState("");
+  const [commentCursor, setCommentCursor] = useState<{ x: number; y: number } | null>(
+    null,
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -389,6 +394,39 @@ export function AppViewer({
     };
   }, []);
 
+  const handleOverlayPointerEnter = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!commentOn) return;
+      const point = getOverlayPoint(e.clientX, e.clientY);
+      if (!point) return;
+      setCommentCursor({ x: point.x, y: point.y });
+    },
+    [commentOn, getOverlayPoint],
+  );
+
+  const handleOverlayPointerLeave = useCallback(() => {
+    setCommentCursor(null);
+  }, []);
+
+  const handleOverlayPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (mode === "draw" && drawIsDrawingRef.current && drawPathRef.current) {
+        const drawPoint = getOverlayPoint(e.clientX, e.clientY);
+        if (drawPoint) {
+          e.preventDefault();
+          const next = `${drawPathRef.current} L ${drawPoint.xPercent.toFixed(2)} ${drawPoint.yPercent.toFixed(2)}`;
+          drawPathRef.current = next;
+          setDrawLivePath(next);
+        }
+      }
+      if (!commentOn) return;
+      const point = getOverlayPoint(e.clientX, e.clientY);
+      if (!point) return;
+      setCommentCursor({ x: point.x, y: point.y });
+    },
+    [mode, commentOn, getOverlayPoint],
+  );
+
   const handleDrawPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (mode !== "draw") return;
@@ -403,19 +441,6 @@ export function AppViewer({
       drawIsDrawingRef.current = true;
       drawPathRef.current = start;
       setDrawLivePath(start);
-    },
-    [mode, getOverlayPoint],
-  );
-
-  const handleDrawPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (mode !== "draw" || !drawIsDrawingRef.current || !drawPathRef.current) return;
-      const point = getOverlayPoint(e.clientX, e.clientY);
-      if (!point) return;
-      e.preventDefault();
-      const next = `${drawPathRef.current} L ${point.xPercent.toFixed(2)} ${point.yPercent.toFixed(2)}`;
-      drawPathRef.current = next;
-      setDrawLivePath(next);
     },
     [mode, getOverlayPoint],
   );
@@ -470,8 +495,6 @@ export function AppViewer({
     [pendingAnnotation, onCommentAdd, drawColor],
   );
 
-  const commentOn = mode === "comment";
-  const drawOn = mode === "draw";
   const showScopeHint = (commentOn || drawOn) && isAtProjectRoot;
 
   useEffect(() => {
@@ -484,6 +507,10 @@ export function AppViewer({
     if (!enteredMarkingMode || !isAtProjectRoot) return;
     openUrlEdit();
   }, [mode, isAtProjectRoot, openUrlEdit]);
+
+  useEffect(() => {
+    if (!commentOn) setCommentCursor(null);
+  }, [commentOn]);
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
@@ -653,16 +680,29 @@ export function AppViewer({
           role="presentation"
           className={[
             "absolute inset-0 z-10",
-            commentOn || drawOn
-              ? "pointer-events-auto cursor-crosshair"
+            commentOn
+              ? "pointer-events-auto cursor-none"
+              : drawOn
+                ? "pointer-events-auto cursor-crosshair"
               : "pointer-events-none cursor-default",
           ].join(" ")}
           onClick={handleOverlayClick}
           onPointerDown={handleDrawPointerDown}
-          onPointerMove={handleDrawPointerMove}
+          onPointerMove={handleOverlayPointerMove}
           onPointerUp={handleDrawPointerUp}
           onPointerCancel={handleDrawPointerCancel}
+          onPointerEnter={handleOverlayPointerEnter}
+          onPointerLeave={handleOverlayPointerLeave}
         />
+
+        {commentOn && commentCursor ? (
+          <div
+            className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+            style={{ left: commentCursor.x, top: commentCursor.y }}
+          >
+            <span className="block h-5 w-5 rounded-full rounded-bl-none bg-amber-400 shadow-md" />
+          </div>
+        ) : null}
 
         {drawOn && (
           <AnnotationCanvas

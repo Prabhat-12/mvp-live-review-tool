@@ -7,7 +7,7 @@ export interface AnnotationPath {
 export interface Comment {
   id: string;
   author_name: string;
-  text: string;
+  text?: string;
   comment_type?: CommentType;
   x_percent: number;
   y_percent: number;

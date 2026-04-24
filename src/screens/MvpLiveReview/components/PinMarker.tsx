@@ -8,6 +8,13 @@ function truncate(text: string, max: number) {
   return `${text.slice(0, max - 1)}…`;
 }
 
+function initialsFromName(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export interface PinMarkerProps {
   comment: Comment;
   index: number;
@@ -27,6 +34,7 @@ export function PinMarker({
 }: PinMarkerProps) {
   const reduceMotion = useReducedMotion();
   const isResolved = comment.status === "resolved";
+  const authorInitials = initialsFromName(comment.author_name);
 
   const springTransition = reduceMotion
     ? { duration: 0 }
@@ -56,20 +64,21 @@ export function PinMarker({
             onClick?.();
           }}
           className={[
-            "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold shadow-sm transition",
+            "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-semibold shadow-sm transition",
             isResolved
               ? "bg-slate-300 text-slate-500 opacity-60"
               : "bg-amber-400 text-slate-900",
             isHighlighted ? "ring-2 ring-amber-500 ring-offset-1 ring-offset-white" : "",
           ].join(" ")}
         >
-          {index + 1}
+          {authorInitials}
         </button>
         <div
           className="pointer-events-none absolute bottom-full mb-1 hidden max-w-[220px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-left text-xs text-slate-700 shadow-sm group-hover:block"
           role="tooltip"
         >
-          {truncate(comment.text, PREVIEW_MAX)}
+          <p className="mb-0.5 font-medium text-slate-800">{comment.author_name}</p>
+          <p>{truncate(comment.text ?? "No details added", PREVIEW_MAX)}</p>
         </div>
       </div>
     </motion.div>
