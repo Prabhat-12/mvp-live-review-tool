@@ -2,15 +2,55 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUp } from "lucide-react";
-import { COMMENT_TYPES, type CommentCreateInput, type CommentType } from "../types";
+import {
+  ArrowUp,
+  Bug,
+  CircleHelp,
+  Lightbulb,
+  Mic,
+  MicOff,
+  OctagonAlert,
+} from "lucide-react";
+import type { CommentCreateInput, CommentType } from "../types";
 
 const REVIEWER_STORAGE_KEY = "reviewer_name";
+const TYPE_PROMPTS: Record<CommentType, string> = {
+  bug: "What did you expect to happen?",
+  suggestion: "How could this be improved?",
+  question: "What's unclear here?",
+  blocker: "What's blocking you?",
+};
+const TYPE_KEYS: Record<string, CommentType> = {
+  "1": "bug",
+  "2": "suggestion",
+  "3": "question",
+  "4": "blocker",
+};
+const TYPE_FALLBACK_TEXT: Record<CommentType, string> = {
+  bug: "Bug flagged on this screen.",
+  suggestion: "Suggestion flagged on this screen.",
+  question: "Question flagged on this screen.",
+  blocker: "Blocker flagged on this screen.",
+};
+const TYPE_OPTIONS: Array<{
+  type: CommentType;
+  label: string;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  keyHint: string;
+}> = [
+  { type: "bug", label: "Bug", icon: Bug, keyHint: "1" },
+  { type: "suggestion", label: "Suggestion", icon: Lightbulb, keyHint: "2" },
+  { type: "question", label: "Question", icon: CircleHelp, keyHint: "3" },
+  { type: "blocker", label: "Blocker", icon: OctagonAlert, keyHint: "4" },
+];
+
+type SpeechRecognitionCtor = new () => SpeechRecognition;
 
 export interface CommentPopoverProps {
   x: number;
@@ -37,7 +77,26 @@ export function CommentPopover({
   const [text, setText] = useState("");
   const [commentType, setCommentType] = useState<CommentType>("suggestion");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
   const reduceMotion = useReducedMotion();
+  const speechApi =
+    typeof window === "undefined"
+      ? null
+      : (
+          window as Window & {
+            webkitSpeechRecognition?: SpeechRecognitionCtor;
+            SpeechRecognition?: SpeechRecognitionCtor;
+          }
+        ).SpeechRecognition ??
+        (
+          window as Window & {
+            webkitSpeechRecognition?: SpeechRecognitionCtor;
+            SpeechRecognition?: SpeechRecognitionCtor;
+          }
+        ).webkitSpeechRecognition ??
+        null;
+  const speechSupported = speechApi !== null;
 
   const shiftLeft = xPercent > 65 ? CARD_W + 8 : 0;
   const shiftUp = yPercent > 75 ? CARD_H + 12 : 0;
@@ -58,21 +117,29 @@ export function CommentPopover({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      const mapped = TYPE_KEYS[e.key];
+      if (mapped) setCommentType(mapped);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      recognitionRef.current = null;
+    };
+  }, []);
+
   const submit = () => {
     const trimmed = text.trim();
-    if (!trimmed) return;
     const author_name =
       typeof localStorage !== "undefined"
         ? localStorage.getItem(REVIEWER_STORAGE_KEY) ?? "Anonymous"
         : "Anonymous";
     onSubmit({
       author_name,
-      text: trimmed,
+      text: trimmed || TYPE_FALLBACK_TEXT[commentType],
       comment_type: commentType,
       x_percent: xPercent,
       y_percent: yPercent,
@@ -89,7 +156,39 @@ export function CommentPopover({
     }
   };
 
-  const canSend = Boolean(text.trim());
+  const canSend = true;
+
+  const toggleVoice = () => {
+    if (!speechApi) return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const recognition = new speechApi();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = "en-US";
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (!transcript) return;
+      setText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+    };
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  };
 
   return (
     <motion.div
@@ -103,20 +202,24 @@ export function CommentPopover({
       onClick={(e: ReactMouseEvent) => e.stopPropagation()}
       onPointerDown={(e: ReactPointerEvent) => e.stopPropagation()}
     >
-      <div className="mb-2 flex flex-wrap gap-1">
-        {COMMENT_TYPES.map((type) => (
+      <div className="mb-2 grid grid-cols-2 gap-1.5">
+        {TYPE_OPTIONS.map(({ type, label, icon: TypeIcon, keyHint }) => (
           <button
             key={type}
             type="button"
             onClick={() => setCommentType(type)}
             className={[
-              "rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize transition",
+              "relative flex flex-col items-center gap-0.5 rounded-xl border p-2 text-xs transition",
               commentType === type
-                ? "border-amber-400 bg-amber-100 text-slate-900"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                ? "border-amber-400 bg-amber-50 text-slate-900"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
             ].join(" ")}
           >
-            {type}
+            <span className="absolute right-1.5 top-1 text-[9px] text-slate-400">
+              {keyHint}
+            </span>
+            <TypeIcon className="h-4 w-4" strokeWidth={1.75} />
+            <span className="font-medium">{label}</span>
           </button>
         ))}
       </div>
@@ -127,9 +230,28 @@ export function CommentPopover({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onTextareaKeyDown}
           rows={1}
-          placeholder="Add a comment…"
+          placeholder={TYPE_PROMPTS[commentType]}
           className="min-h-[36px] max-h-[120px] w-0 min-w-0 flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300"
         />
+        {speechSupported ? (
+          <button
+            type="button"
+            aria-label={listening ? "Stop voice input" : "Start voice input"}
+            onClick={toggleVoice}
+            className={[
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition",
+              listening
+                ? "animate-pulse border-amber-400 bg-amber-100 text-slate-900"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+            ].join(" ")}
+          >
+            {listening ? (
+              <MicOff className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <Mic className="h-4 w-4" strokeWidth={1.75} />
+            )}
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label="Post comment"
