@@ -10,6 +10,7 @@ import { TaskHistoryLog } from "./screens/TaskHistoryLog/TaskHistoryLog";
 import { Profile } from "./screens/Profile/Profile";
 import { LoginPage } from "./screens/LoginPage/LoginPage";
 import { MvpLiveReview } from "./screens/MvpLiveReview/MvpLiveReview.tsx";
+import { MagicLinkJoin } from "./screens/MvpLiveReview/pages/MagicLinkJoin.tsx";
 import { NavigationProvider } from "./contexts/NavigationContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -38,6 +39,10 @@ function AuthCallbackWrapper() {
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
     const hashAccessToken = hashParams.get("access_token");
 
+    // Restore the page the user was trying to reach before being redirected to login
+    const fromPath: string =
+      (window.history.state as { usr?: { from?: { pathname?: string } } } | null)
+        ?.usr?.from?.pathname ?? "/";
 
     if (errorParam) {
       setError(errorDescription || errorParam);
@@ -64,7 +69,7 @@ function AuthCallbackWrapper() {
         }
         const email = data?.user?.email ?? "";
         if (applyDomainCheck(email)) {
-          window.location.replace("/");
+          window.location.replace(fromPath);
         }
       });
     } else if (hashAccessToken) {
@@ -75,7 +80,7 @@ function AuthCallbackWrapper() {
           subscription.unsubscribe();
           const email = session.user.email ?? "";
           if (applyDomainCheck(email)) {
-            window.location.replace("/");
+            window.location.replace(fromPath);
           }
         } else if (event === "INITIAL_SESSION" && !session) {
           subscription.unsubscribe();
@@ -86,7 +91,7 @@ function AuthCallbackWrapper() {
       // No code, no hash token — check for an existing session (e.g. page refresh)
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session) {
-          window.location.replace("/");
+          window.location.replace(fromPath);
         } else {
           window.location.replace("/login");
         }
@@ -125,6 +130,10 @@ createRoot(document.getElementById("app") as HTMLElement).render(
             {/* Public routes */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/callback" element={<AuthCallbackWrapper />} />
+            <Route
+              path="/mvp-review/join/:projectId/:token"
+              element={<MagicLinkJoin />}
+            />
 
             {/* Protected routes */}
             <Route

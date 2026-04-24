@@ -19,7 +19,7 @@ export function MVPReviewHome() {
     : projects.filter((p) => p.status === "active");
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col gap-4 px-4 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-sm font-semibold text-slate-900">Projects</h1>
         <div className="flex flex-wrap items-center gap-2">

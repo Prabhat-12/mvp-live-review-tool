@@ -496,7 +496,7 @@ export function ReviewSession() {
         type="button"
         aria-label="Back to projects"
         onClick={() => navigate("/mvp-review")}
-        className="mb-2 inline-flex items-center gap-1 px-4 text-xs text-slate-500 transition hover:text-slate-900"
+        className="mb-2 inline-flex items-center gap-1 px-4 text-xs text-slate-500 transition hover:text-slate-900 w-[200px]"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
         Projects

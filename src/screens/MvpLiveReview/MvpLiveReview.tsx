@@ -7,7 +7,6 @@ import { useNavigation } from "../../contexts/NavigationContext";
 import { NavigationSection } from "../SopHome/sections/NavigationSection/NavigationSection";
 import { MVPReviewHome } from "./pages/MVPReviewHome.tsx";
 import { ReviewSession } from "./pages/ReviewSession.tsx";
-import { MagicLinkJoin } from "./pages/MagicLinkJoin.tsx";
 import {
   MvpReviewShellProvider,
   useMvpReviewShell,
@@ -52,7 +51,6 @@ function MvpReviewScrollBody() {
       <Routes>
         <Route index element={<MVPReviewHome />} />
         <Route path="project/:projectId" element={<ReviewSession />} />
-        <Route path="join/:projectId/:token" element={<MagicLinkJoin />} />
       </Routes>
     </div>
   );
