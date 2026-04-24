@@ -62,8 +62,22 @@ export function MVPReviewHome() {
       <div className="flex min-h-0 flex-1 gap-0">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
           {loading ? (
-            <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-slate-200 bg-white py-16">
-              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-amber-400" />
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="animate-pulse rounded-xl border border-slate-200 bg-white p-4"
+                >
+                  <div className="mb-3 h-[120px] rounded-lg bg-slate-100" />
+                  <div className="mb-1.5 h-3.5 w-2/3 rounded bg-slate-100" />
+                  <div className="mb-3 h-2.5 w-1/4 rounded-full bg-slate-100" />
+                  <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                    <div className="h-6 w-6 rounded-full bg-slate-100" />
+                    <div className="h-5 w-20 rounded-full bg-slate-100" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : null}
 
@@ -82,12 +96,26 @@ export function MVPReviewHome() {
           ) : null}
 
           {!loading && !error && visibleProjects.length === 0 ? (
-            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm">
-              <p className="text-sm text-slate-500">
-                {projects.length === 0
-                  ? "No projects yet. Create your first review."
-                  : "All projects are archived. Use “Archived” above to show them, or restore a project from the card menu."}
-              </p>
+            <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm">
+              {projects.length === 0 ? (
+                <>
+                  <p className="text-sm text-slate-500">
+                    No projects yet. Add a live URL and start reviewing.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 hover:bg-amber-500"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                    New project
+                  </button>
+                </>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  All projects are archived. Use “Archived” above to show them, or restore a project from the card menu.
+                </p>
+              )}
             </div>
           ) : null}
 
