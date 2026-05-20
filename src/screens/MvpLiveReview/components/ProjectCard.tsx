@@ -1,14 +1,15 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, ExternalLink, RotateCcw } from "lucide-react";
+import { Archive, ExternalLink, RotateCcw, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../../contexts/AuthContext";
 import type { Project } from "../hooks/useProject";
 import { formatRelative } from "../lib/formatRelative";
 
 type ProjectCardProps = {
   project: Project;
-  onProjectUpdated: () => void;
+  onProjectUpdated: (nextAction: "archived" | "restored" | "removed") => void;
 };
 
 function extractDomain(url: string) {
@@ -29,10 +30,11 @@ function initialsFromName(name: string) {
 
 export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [commentCount, setCommentCount] = useState<number | null>(null);
   const [authorStack, setAuthorStack] = useState<string[]>([]);
   const [extraAuthors, setExtraAuthors] = useState(0);
-  const [statusBusy, setStatusBusy] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,46 +88,53 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
   }, [project.id]);
 
   const isActive = project.status === "active";
-  const creatorLabel = project.created_by?.trim() || "Unknown";
+  const meta = user?.user_metadata as Record<string, unknown> | undefined;
+  const creatorLabel =
+    (typeof meta?.full_name === "string" && meta.full_name.trim()) ||
+    (typeof meta?.name === "string" && meta.name.trim()) ||
+    user?.email?.split("@")[0] ||
+    "You";
 
   const openUrl = () => {
     window.open(project.url, "_blank", "noopener,noreferrer");
   };
 
   const setProjectStatus = async (next: "active" | "archived") => {
-    setStatusBusy(true);
+    setActionBusy(true);
     const { error } = await supabase
       .from("projects")
       .update({ status: next })
       .eq("id", project.id);
-    setStatusBusy(false);
+    setActionBusy(false);
     if (error) {
       toast.error(error.message);
       return;
     }
     toast.success(next === "archived" ? "Project archived" : "Project restored");
-    onProjectUpdated();
+    onProjectUpdated(next === "archived" ? "archived" : "restored");
+  };
+
+  const deleteProject = async () => {
+    const ok = window.confirm(
+      "Remove this archived project permanently? This also deletes its comments and reactions.",
+    );
+    if (!ok) return;
+    setActionBusy(true);
+    const { error } = await supabase
+      .from("projects")
+      .delete()
+      .eq("id", project.id);
+    setActionBusy(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Archived project removed");
+    onProjectUpdated("removed");
   };
 
   return (
     <div className="relative flex h-full w-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-300 hover:shadow-sm">
-      <button
-        type="button"
-        aria-label={isActive ? "Archive project" : "Restore project"}
-        disabled={statusBusy}
-        onClick={(e) => {
-          e.stopPropagation();
-          void setProjectStatus(isActive ? "archived" : "active");
-        }}
-        className="absolute right-3 top-3 z-10 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 disabled:opacity-40"
-      >
-        {isActive ? (
-          <Archive className="h-4 w-4" strokeWidth={1.75} />
-        ) : (
-          <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-        )}
-      </button>
-
       <div
         role="button"
         tabIndex={0}
@@ -136,12 +145,43 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
             navigate(`/mvp-review/project/${project.id}`);
           }
         }}
-        className="flex flex-1 cursor-pointer flex-col gap-3 pr-11 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+        className="flex flex-1 cursor-pointer flex-col gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
       >
-        <div
-          className="overflow-hidden rounded-lg border border-slate-100 bg-slate-50"
-          style={{ height: 120 }}
-        >
+        <div className="relative h-[120px] overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+          <div className="pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1">
+            {!isActive ? (
+              <button
+                type="button"
+                aria-label="Remove archived project"
+                title="Remove archived project"
+                disabled={actionBusy}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void deleteProject();
+                }}
+                className="pointer-events-auto rounded-lg border border-slate-200 bg-white/95 p-1.5 text-slate-500 transition hover:bg-white hover:text-red-600 disabled:opacity-40"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label={isActive ? "Archive project" : "Restore project"}
+              title={isActive ? "Archive project" : "Restore project"}
+              disabled={actionBusy}
+              onClick={(e) => {
+                e.stopPropagation();
+                void setProjectStatus(isActive ? "archived" : "active");
+              }}
+              className="pointer-events-auto rounded-lg border border-slate-200 bg-white/95 p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-800 disabled:opacity-40"
+            >
+              {isActive ? (
+                <Archive className="h-4 w-4" strokeWidth={1.75} />
+              ) : (
+                <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+              )}
+            </button>
+          </div>
           <iframe
             src={project.url}
             title={`Preview of ${project.name}`}

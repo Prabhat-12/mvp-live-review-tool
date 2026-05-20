@@ -20,7 +20,7 @@ export function AISummaryPanel({ comments }: AISummaryPanelProps) {
     const resolvedCount = top.filter((c) => c.status === "resolved").length;
     const preview = openList
       .slice(0, 3)
-      .map((c) => (c.text.trim() ? c.text.trim() : "(empty comment)"));
+      .map((c) => (c.text?.trim() ? c.text.trim() : "(empty comment)"));
     const openCount = openList.length;
     return [
       {

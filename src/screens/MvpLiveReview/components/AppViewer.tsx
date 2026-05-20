@@ -495,7 +495,7 @@ export function AppViewer({
     [pendingAnnotation, onCommentAdd, drawColor],
   );
 
-  const showScopeHint = (commentOn || drawOn) && isAtProjectRoot;
+  const showScopeHint = commentOn || drawOn;
 
   useEffect(() => {
     const prevMode = previousModeRef.current;
@@ -656,7 +656,8 @@ export function AppViewer({
         </div>
         {showScopeHint ? (
           <div className="mx-2 mb-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-slate-700">
-            Pins tag to root URL - update the URL above to scope to a specific screen.
+            Tagging to: {displayPath}. Update the URL above to scope to a different
+            screen.
           </div>
         ) : null}
       </div>

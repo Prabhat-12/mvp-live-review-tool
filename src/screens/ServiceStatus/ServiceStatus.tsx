@@ -14,7 +14,7 @@ export const ServiceStatus = (): JSX.Element => {
           className="w-10 h-10 object-contain"
         />
         <h1 className="font-medium text-slate-900 text-base">
-          Solidify Operations Portal
+          SpaceStation
         </h1>
       </header>
 

@@ -120,13 +120,6 @@ export function CreateProjectModal({
     const invite_token = crypto.randomUUID();
     const descTrim = description.trim();
 
-    const createdBy =
-      (typeof user?.user_metadata?.full_name === "string" &&
-        user.user_metadata.full_name) ||
-      (typeof user?.user_metadata?.name === "string" && user.user_metadata.name) ||
-      user?.email ||
-      null;
-
     const { data, error } = await supabase
       .from("projects")
       .insert({
@@ -135,7 +128,7 @@ export function CreateProjectModal({
         description: descTrim.length > 0 ? descTrim : null,
         invite_token,
         status: "active",
-        created_by: createdBy,
+        created_by: user?.id ?? null,
       })
       .select("id")
       .single();

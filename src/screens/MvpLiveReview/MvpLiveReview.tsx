@@ -69,7 +69,7 @@ export function MvpLiveReview() {
             className="h-10 w-10 object-contain"
           />
           <h1 className="text-base font-medium text-slate-900">
-            Solidify Operations Portal
+            SpaceStation
           </h1>
         </header>
 

@@ -124,22 +124,44 @@ export function FeedbackSidebar({
   }, []);
 
   const filtered = useMemo(() => {
+    const top = comments.filter((c) => !c.parent_comment_id);
     const normalizedCurrent = currentPageUrl.trim().replace(/\/$/, "");
     const normalizedBase = liveUrl.trim().replace(/\/$/, "");
-    const top = comments.filter((c) => !c.parent_comment_id);
-    return top.filter((c) => {
-      if (screenOnlyMode) {
-        const raw = (c.page_url ?? "").trim();
-        // Legacy comments saved with example.com are treated as untagged (root-level).
-        const tagged = raw && !isFallbackPageUrl(raw) ? raw.replace(/\/$/, "") : normalizedBase;
-        if (tagged !== normalizedCurrent) return false;
-      }
+    const pageFiltered = !screenOnlyMode
+      ? top
+      : top.filter((c) => {
+          const raw = (c.page_url ?? "").trim();
+          // Legacy comments saved with example.com are treated as untagged (root-level).
+          const tagged = raw && !isFallbackPageUrl(raw) ? raw.replace(/\/$/, "") : normalizedBase;
+          return tagged === normalizedCurrent;
+        });
+    return pageFiltered.filter((c) => {
       if (filter === "open" && c.status !== "open") return false;
       if (filter === "resolved" && c.status !== "resolved") return false;
       if (typeFilter !== "all" && c.comment_type !== typeFilter) return false;
       return true;
     });
-  }, [comments, filter, typeFilter, currentPageUrl, liveUrl, screenOnlyMode]);
+  }, [
+    comments,
+    filter,
+    typeFilter,
+    currentPageUrl,
+    liveUrl,
+    screenOnlyMode,
+  ]);
+
+  const pageFilteredTopLevel = useMemo(() => {
+    const normalizedCurrent = currentPageUrl.trim().replace(/\/$/, "");
+    const normalizedBase = liveUrl.trim().replace(/\/$/, "");
+    const top = comments.filter((c) => !c.parent_comment_id);
+    if (!screenOnlyMode) return top;
+    return top.filter((c) => {
+      const raw = (c.page_url ?? "").trim();
+      // Legacy comments saved with example.com are treated as untagged (root-level).
+      const tagged = raw && !isFallbackPageUrl(raw) ? raw.replace(/\/$/, "") : normalizedBase;
+      return tagged === normalizedCurrent;
+    });
+  }, [comments, currentPageUrl, liveUrl, screenOnlyMode]);
 
   const topLevel = comments.filter((c) => !c.parent_comment_id);
   const topLevelCount = topLevel.length;
@@ -147,9 +169,9 @@ export function FeedbackSidebar({
   const openChecklistCount = checklistItems.filter((x) => !x.checked).length;
 
   const filterCounts = {
-    all: topLevel.length,
-    open: topLevel.filter((c) => c.status === "open").length,
-    resolved: topLevel.filter((c) => c.status === "resolved").length,
+    all: pageFilteredTopLevel.length,
+    open: pageFilteredTopLevel.filter((c) => c.status === "open").length,
+    resolved: pageFilteredTopLevel.filter((c) => c.status === "resolved").length,
   };
 
   const exportRows = filtered.map((c) => ({
@@ -190,8 +212,8 @@ export function FeedbackSidebar({
           row.status,
           row.author,
           row.page,
-          row.text,
-          row.createdAt,
+          row.text ?? "",
+          row.createdAt ?? "",
         ]
           .map((v) => escapeCsv(v))
           .join(","),

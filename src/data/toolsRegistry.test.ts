@@ -18,9 +18,9 @@ describe("toolsRegistry", () => {
     });
   });
 
-  it("exactly 2 active tools exist", () => {
+  it("exactly 3 active tools exist", () => {
     const activeTools = toolsRegistry.filter((t) => t.status === "active");
-    expect(activeTools).toHaveLength(2);
+    expect(activeTools).toHaveLength(3);
   });
 
   it("in-development tools all have an owner field", () => {

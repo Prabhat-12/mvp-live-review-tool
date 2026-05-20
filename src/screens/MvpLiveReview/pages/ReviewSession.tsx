@@ -35,6 +35,7 @@ function isFallbackUrl(url: string | undefined): boolean {
   return !trimmed || INVALID_PAGE_URLS.has(trimmed) || trimmed === FALLBACK_PROJECT_URL;
 }
 const REVIEW_CHECKLIST_STORAGE_KEY = "mvp_review_checklist_v1";
+const CHECKLIST_SYNC_DEBOUNCE_MS = 300;
 const DEFAULT_CHECKLIST_ITEMS = [
   { id: "loading-state", label: "Loading state is visible and clear" },
   { id: "empty-state", label: "Empty state handles no-data gracefully" },
@@ -86,27 +87,28 @@ function deriveCurrentUser(user: User | null) {
 
 type ChecklistItem = { id: string; label: string; checked: boolean };
 
-function loadChecklist(projectId: string): ChecklistItem[] {
-  const fallback = DEFAULT_CHECKLIST_ITEMS.map((item) => ({
+function buildChecklistItems(checkedIds: string[] = []): ChecklistItem[] {
+  const checkedSet = new Set(checkedIds);
+  return DEFAULT_CHECKLIST_ITEMS.map((item) => ({
     ...item,
-    checked: false,
+    checked: checkedSet.has(item.id),
   }));
+}
+
+function loadChecklistFromStorage(projectId: string): ChecklistItem[] {
+  const fallback = buildChecklistItems();
   if (typeof localStorage === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(REVIEW_CHECKLIST_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Record<string, string[]>;
-    const checkedIds = new Set(parsed[projectId] ?? []);
-    return DEFAULT_CHECKLIST_ITEMS.map((item) => ({
-      ...item,
-      checked: checkedIds.has(item.id),
-    }));
+    return buildChecklistItems(parsed[projectId] ?? []);
   } catch {
     return fallback;
   }
 }
 
-function saveChecklist(projectId: string, items: ChecklistItem[]) {
+function saveChecklistToStorage(projectId: string, items: ChecklistItem[]) {
   if (typeof localStorage === "undefined") return;
   try {
     const raw = localStorage.getItem(REVIEW_CHECKLIST_STORAGE_KEY);
@@ -138,6 +140,7 @@ export function ReviewSession() {
   const [requestedActivePinId, setRequestedActivePinId] = useState<string | null>(null);
   const [presenceUsers, setPresenceUsers] = useState<string[]>([]);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+  const checklistSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const supabaseLive =
@@ -187,17 +190,22 @@ export function ReviewSession() {
   }, [projectId, viewerUrl]);
 
   useEffect(() => {
-    if (!projectId) {
+    if (isSupabaseConfigured || !projectId) {
       setChecklistItems([]);
       return;
     }
-    setChecklistItems(loadChecklist(projectId));
+    setChecklistItems(loadChecklistFromStorage(projectId));
   }, [projectId]);
 
-  useEffect(() => {
-    if (!projectId || checklistItems.length === 0) return;
-    saveChecklist(projectId, checklistItems);
-  }, [projectId, checklistItems]);
+  useEffect(
+    () => () => {
+      if (checklistSyncTimeoutRef.current) {
+        clearTimeout(checklistSyncTimeoutRef.current);
+        checklistSyncTimeoutRef.current = null;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!projectId) return;
@@ -305,6 +313,7 @@ export function ReviewSession() {
       setProjectError(null);
       setProjectLoading(false);
       setSessionProjectTitle("Project");
+      setChecklistItems(projectId ? loadChecklistFromStorage(projectId) : []);
       return;
     }
 
@@ -323,17 +332,28 @@ export function ReviewSession() {
         if (error) {
           setProjectError(error.message);
           setProject(null);
+          setChecklistItems([]);
           setSessionProjectTitle(null);
           return;
         }
         if (!data) {
           setProjectError("Project not found");
           setProject(null);
+          setChecklistItems([]);
           setSessionProjectTitle(null);
           return;
         }
         const row = data as Project;
         setProject(row);
+        setChecklistItems(
+          buildChecklistItems(
+            Array.isArray(row.checklist_checked_ids)
+              ? row.checklist_checked_ids.filter(
+                  (value): value is string => typeof value === "string",
+                )
+              : [],
+          ),
+        );
         setSessionProjectTitle(row.name);
       });
 
@@ -453,13 +473,36 @@ export function ReviewSession() {
     [supabaseLive, getReactions, currentUser, removeReaction, addReaction],
   );
 
-  const toggleChecklistItem = useCallback((id: string) => {
-    setChecklistItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item,
-      ),
-    );
-  }, []);
+  const toggleChecklistItem = useCallback(
+    (id: string) => {
+      let nextItems: ChecklistItem[] = [];
+      setChecklistItems((prev) => {
+        nextItems = prev.map((item) =>
+          item.id === id ? { ...item, checked: !item.checked } : item,
+        );
+        return nextItems;
+      });
+
+      if (!projectId || nextItems.length === 0) return;
+
+      if (!supabaseLive) {
+        saveChecklistToStorage(projectId, nextItems);
+        return;
+      }
+
+      const checkedIds = nextItems.filter((item) => item.checked).map((item) => item.id);
+      if (checklistSyncTimeoutRef.current) {
+        clearTimeout(checklistSyncTimeoutRef.current);
+      }
+      checklistSyncTimeoutRef.current = setTimeout(() => {
+        void supabase
+          .from("projects")
+          .update({ checklist_checked_ids: checkedIds })
+          .eq("id", projectId);
+      }, CHECKLIST_SYNC_DEBOUNCE_MS);
+    },
+    [projectId, supabaseLive],
+  );
 
   const copyCommentLink = useCallback(
     async (comment: Comment) => {

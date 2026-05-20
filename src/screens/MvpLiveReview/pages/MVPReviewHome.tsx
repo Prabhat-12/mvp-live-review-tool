@@ -113,7 +113,7 @@ export function MVPReviewHome() {
                 </>
               ) : (
                 <p className="text-sm text-slate-500">
-                  All projects are archived. Use “Archived” above to show them, or restore a project from the card menu.
+                  All projects are archived. Use “Archived” above to show them, then restore or remove projects from the card preview actions.
                 </p>
               )}
             </div>
@@ -125,7 +125,13 @@ export function MVPReviewHome() {
                 <ProjectCard
                   key={p.id}
                   project={p}
-                  onProjectUpdated={() => void refetch()}
+                  onProjectUpdated={(nextAction) => {
+                    if (nextAction === "archived") {
+                      // Keep archived filter opt-in; archiving should not auto-enable it.
+                      setShowArchived(false);
+                    }
+                    void refetch();
+                  }}
                 />
               ))}
             </div>

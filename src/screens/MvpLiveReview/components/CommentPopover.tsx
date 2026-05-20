@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -44,13 +45,48 @@ const TYPE_OPTIONS: Array<{
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   keyHint: string;
 }> = [
-  { type: "bug", label: "Bug", icon: Bug, keyHint: "1" },
-  { type: "suggestion", label: "Suggestion", icon: Lightbulb, keyHint: "2" },
-  { type: "question", label: "Question", icon: CircleHelp, keyHint: "3" },
-  { type: "blocker", label: "Blocker", icon: OctagonAlert, keyHint: "4" },
+  {
+    type: "bug",
+    label: "Bug",
+    icon: Bug as ComponentType<{ className?: string; strokeWidth?: number }>,
+    keyHint: "1",
+  },
+  {
+    type: "suggestion",
+    label: "Suggestion",
+    icon: Lightbulb as ComponentType<{ className?: string; strokeWidth?: number }>,
+    keyHint: "2",
+  },
+  {
+    type: "question",
+    label: "Question",
+    icon: CircleHelp as ComponentType<{ className?: string; strokeWidth?: number }>,
+    keyHint: "3",
+  },
+  {
+    type: "blocker",
+    label: "Blocker",
+    icon: OctagonAlert as ComponentType<{ className?: string; strokeWidth?: number }>,
+    keyHint: "4",
+  },
 ];
 
-type SpeechRecognitionCtor = new () => SpeechRecognition;
+type SpeechRecognitionEventLike = {
+  results: ArrayLike<ArrayLike<{ transcript?: string }>>;
+};
+
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 export interface CommentPopoverProps {
   x: number;
@@ -78,8 +114,18 @@ export function CommentPopover({
   const [commentType, setCommentType] = useState<CommentType>("suggestion");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const recognitionRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(null);
   const reduceMotion = useReducedMotion();
+  const screenLabel = useMemo(() => {
+    const trimmed = pageUrl.trim();
+    if (!trimmed) return "/";
+    try {
+      const u = new URL(trimmed);
+      return (u.pathname + u.search + u.hash).replace(/\/$/, "") || "/";
+    } catch {
+      return trimmed;
+    }
+  }, [pageUrl]);
   const speechApi =
     typeof window === "undefined"
       ? null
@@ -165,11 +211,11 @@ export function CommentPopover({
       return;
     }
 
-    const recognition = new speechApi();
+    const recognition = new speechApi!();
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.lang = "en-US";
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
+    recognition.onresult = (event: SpeechRecognitionEventLike) => {
       const transcript = Array.from(event.results)
         .map((result) => result[0]?.transcript ?? "")
         .join(" ")
@@ -267,6 +313,9 @@ export function CommentPopover({
           <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
+      <p className="mt-1.5 truncate text-[10px] text-slate-400">
+        Screen: {screenLabel}
+      </p>
     </motion.div>
   );
 }

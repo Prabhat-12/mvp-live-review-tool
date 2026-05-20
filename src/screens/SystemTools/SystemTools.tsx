@@ -68,7 +68,7 @@ export const SystemTools = (): JSX.Element => {
           className="w-10 h-10 object-contain"
         />
         <h1 className="font-medium text-slate-900 text-base">
-          Solidify Operations Portal
+          SpaceStation
         </h1>
       </header>
 
@@ -105,7 +105,7 @@ export const SystemTools = (): JSX.Element => {
             {/* Placeholder / in-development tools */}
             <section className="flex flex-col gap-3 w-full">
               <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                Coming Soon
+                
               </h2>
               <div className="grid grid-cols-3 gap-4">
                 {placeholderTools.map((tool) => (
