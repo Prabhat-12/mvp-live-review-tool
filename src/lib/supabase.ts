@@ -1,22 +1,28 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "";
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+function readEnv(key: string): string {
+  const raw = import.meta.env[key];
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+const supabaseUrl = readEnv("VITE_SUPABASE_URL");
+const supabaseAnonKey =
+  readEnv("VITE_SUPABASE_ANON_KEY") ||
+  readEnv("VITE_SUPABASE_PUBLISHABLE_KEY");
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabaseAnonKey && supabaseUrl.startsWith("http"),
 );
 
-const NOT_CONFIGURED_MESSAGE =
-  "Supabase not configured. Copy .env.example to .env.local, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart the dev server.";
+export const supabaseNotConfiguredMessage =
+  "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local, then restart the dev server (npm run dev).";
 
-
-if (!isSupabaseConfigured) {
-  console.warn(NOT_CONFIGURED_MESSAGE);
+if (!isSupabaseConfigured && import.meta.env.DEV) {
+  console.warn(supabaseNotConfiguredMessage);
 }
 
 function createSupabaseStub() {
-  const err = new Error(NOT_CONFIGURED_MESSAGE);
+  const err = new Error(supabaseNotConfiguredMessage);
   (err as Error & { code: string }).code = "SUPABASE_NOT_CONFIGURED";
   const reject = () => Promise.reject(err);
   const throwNow = () => {
@@ -38,5 +44,3 @@ function createSupabaseStub() {
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : createSupabaseStub();
-
-export const supabaseNotConfiguredMessage = NOT_CONFIGURED_MESSAGE;

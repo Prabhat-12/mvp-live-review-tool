@@ -6,7 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import type { User, Session } from "@supabase/supabase-js";
-import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import {
+  supabase,
+  isSupabaseConfigured,
+  supabaseNotConfiguredMessage,
+} from "../lib/supabase";
 
 type AuthResult = { data: unknown; error: { message: string } | null };
 
@@ -61,10 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const notConfiguredError = (): AuthResult => ({
     data: null,
-    error: {
-      message:
-        "Supabase is not configured. See .env.local and restart the dev server.",
-    },
+    error: { message: supabaseNotConfiguredMessage },
   });
 
   const signInWithPassword = async (email: string, password: string) => {
