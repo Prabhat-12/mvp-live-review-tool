@@ -131,11 +131,11 @@ export function ActivityFeed({ isOpen, onClose, projects }: ActivityFeedProps) {
                   role="button"
                   tabIndex={0}
                   aria-label={`Go to project: ${projectNameById.get(row.project_id) ?? "Project"}`}
-                  onClick={() => navigate(`/mvp-review/project/${row.project_id}`)}
+                  onClick={() => navigate(`/project/${row.project_id}`)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      navigate(`/mvp-review/project/${row.project_id}`);
+                      navigate(`/project/${row.project_id}`);
                     }
                   }}
                   className="flex cursor-pointer gap-2 rounded-lg p-1 outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-1"

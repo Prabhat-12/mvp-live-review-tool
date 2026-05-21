@@ -138,11 +138,11 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
       <div
         role="button"
         tabIndex={0}
-        onClick={() => navigate(`/mvp-review/project/${project.id}`)}
+        onClick={() => navigate(`/project/${project.id}`)}
         onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            navigate(`/mvp-review/project/${project.id}`);
+            navigate(`/project/${project.id}`);
           }
         }}
         className="flex flex-1 cursor-pointer flex-col gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"

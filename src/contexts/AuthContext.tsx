@@ -8,13 +8,21 @@ import {
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
+type AuthResult = { data: unknown; error: { message: string } | null };
+
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signInWithOAuth: (
-    provider?: "google",
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  signInWithPassword: (
+    email: string,
+    password: string,
+  ) => Promise<AuthResult>;
+  signUpWithPassword: (
+    email: string,
+    password: string,
+  ) => Promise<AuthResult>;
+  signInWithMagicLink: (email: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
 }
 
@@ -51,19 +59,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signInWithOAuth = async (provider: "google" = "google") => {
-    if (!isSupabaseConfigured) {
-      return {
-        data: null,
-        error: {
-          message:
-            "Supabase is not configured. See .env.local and restart the dev server.",
-        },
-      };
-    }
-    return supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+  const notConfiguredError = (): AuthResult => ({
+    data: null,
+    error: {
+      message:
+        "Supabase is not configured. See .env.local and restart the dev server.",
+    },
+  });
+
+  const signInWithPassword = async (email: string, password: string) => {
+    if (!isSupabaseConfigured) return notConfiguredError();
+    return supabase.auth.signInWithPassword({ email, password });
+  };
+
+  const signUpWithPassword = async (email: string, password: string) => {
+    if (!isSupabaseConfigured) return notConfiguredError();
+    return supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+  };
+
+  const signInWithMagicLink = async (email: string) => {
+    if (!isSupabaseConfigured) return notConfiguredError();
+    return supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
   };
 
@@ -73,7 +97,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, loading, signInWithOAuth, signOut }}
+      value={{
+        user,
+        session,
+        loading,
+        signInWithPassword,
+        signUpWithPassword,
+        signInWithMagicLink,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

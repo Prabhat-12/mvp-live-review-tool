@@ -538,7 +538,7 @@ export function ReviewSession() {
       <button
         type="button"
         aria-label="Back to projects"
-        onClick={() => navigate("/mvp-review")}
+        onClick={() => navigate("/")}
         className="mb-2 inline-flex items-center gap-1 px-4 text-xs text-slate-500 transition hover:text-slate-900 w-[200px]"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -559,7 +559,7 @@ export function ReviewSession() {
           </p>
           <button
             type="button"
-            onClick={() => navigate("/mvp-review")}
+            onClick={() => navigate("/")}
             className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 transition hover:bg-slate-50"
           >
             Back to projects

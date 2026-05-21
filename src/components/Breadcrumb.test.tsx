@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { Breadcrumb } from "./Breadcrumb";
 
 const items = [
-  { label: "System Tools", path: "/system-tools" },
-  { label: "Status Update Tool" },
+  { label: "Projects", path: "/" },
+  { label: "Checkout flow" },
 ];
 
 function renderBreadcrumb() {
@@ -19,19 +19,19 @@ function renderBreadcrumb() {
 describe("Breadcrumb", () => {
   it("renders all breadcrumb items", () => {
     renderBreadcrumb();
-    expect(screen.getByText("System Tools")).toBeInTheDocument();
-    expect(screen.getByText("Status Update Tool")).toBeInTheDocument();
+    expect(screen.getByText("Projects")).toBeInTheDocument();
+    expect(screen.getByText("Checkout flow")).toBeInTheDocument();
   });
 
   it("last item renders as a plain span with no click handler", () => {
     renderBreadcrumb();
-    const lastItem = screen.getByText("Status Update Tool");
+    const lastItem = screen.getByText("Checkout flow");
     expect(lastItem.tagName).toBe("SPAN");
   });
 
   it("items with a path render as clickable buttons", () => {
     renderBreadcrumb();
-    const linkItem = screen.getByText("System Tools");
+    const linkItem = screen.getByText("Projects");
     expect(linkItem.tagName).toBe("BUTTON");
   });
 });

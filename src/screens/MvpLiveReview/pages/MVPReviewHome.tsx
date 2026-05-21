@@ -150,7 +150,7 @@ export function MVPReviewHome() {
         onClose={() => setModalOpen(false)}
         onCreated={(id) => {
           void refetch();
-          navigate(`/mvp-review/project/${id}`);
+          navigate(`/project/${id}`);
         }}
       />
     </div>

@@ -1,36 +1,34 @@
 import type { ReactNode } from "react";
+import { PRODUCT_NAME } from "./AppShell";
 
 export function AuthPageLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
-      {/* Left panel — form */}
       <div className="flex w-full flex-col justify-between bg-white px-6 py-8 sm:w-[48%] sm:px-12 sm:py-10">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-8 flex justify-start">
-            <img
-              src="/LPL Black logo.png"
-              alt="LPL Logo"
-              className="h-26 w-26 object-contain"
-            />
+          <div className="mb-8 flex items-center gap-3">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-xs font-semibold text-slate-900"
+              aria-hidden
+            >
+              MR
+            </div>
+            <span className="text-sm font-medium text-slate-900">{PRODUCT_NAME}</span>
           </div>
           {children}
         </div>
       </div>
 
-      {/* Right panel — branding */}
       <div className="relative hidden min-h-screen flex-1 overflow-hidden bg-slate-950 sm:flex sm:items-center sm:justify-center">
-        <img
-          src="/auth-space-station.jpg"
-          alt="Space Station Operations Center"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-8 pb-12 text-white">
-          <h2 className="text-xl font-medium tracking-tight sm:text-3xl">
-            SpaceStation (LPL Ops Portal)
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-amber-400/10 via-transparent to-transparent" />
+        <div className="relative max-w-md px-8 text-white">
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            Live feedback on real URLs
           </h2>
-          <p className="mt-2 max-w-md text-sm font-normal text-slate-300 sm:text-base">
-            Internal operations hub for the LPL team.
+          <p className="mt-3 text-sm font-normal text-slate-300">
+            Pin comments, draw annotations, and review deployed apps with your
+            team in real time.
           </p>
         </div>
       </div>

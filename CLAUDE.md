@@ -4,138 +4,83 @@
 
 ## What we're building
 
-An internal feedback and annotation tool for the Solidify Operations Portal (SOP). Team members can share live deployed URLs as reviewable projects. Reviewers interact with the running app inside an iframe viewer and leave contextual comments, annotations, and emoji reactions pinned to exact screen coordinates — in real time.
-
-This lives as a new tab experience launched from the SOP portal's "MVP Live Review Tool" card.
+A standalone live review product. Creators sign in, create projects with live URLs, and run review sessions with pins, comments, drawings, and realtime sync. Guest reviewers join via magic link without an account.
 
 ## Stack
-- **Frontend:** React + Tailwind CSS
-- **Database:** Supabase (Realtime enabled on comments + reactions tables)
+
+- **Frontend:** React + TypeScript + Tailwind CSS + Vite
+- **Database:** Supabase (Realtime on `comments` + `reactions`)
 - **Hosting:** Netlify
-- **Animations:** Motion (framer-motion)
+- **Animations:** Motion (framer-motion) in review UI
 - **Icons:** Lucide React
 - **Toasts:** React Hot Toast
-- **State:** React useState/useContext (no Redux — keep it simple)
+- **State:** React useState/useContext
 
 ## Folder structure
+
 ```
 src/
-  pages/
-    MVPReviewHome.jsx        # Project dashboard
-    ReviewSession.jsx        # Core review screen
-    MagicLinkJoin.jsx        # Guest reviewer join page
   components/
-    mvp-review/
-      ProjectCard.jsx
-      CreateProjectModal.jsx
-      AppViewer.jsx          # iframe + overlay + pin layer — most complex
-      PinMarker.jsx
-      CommentPopover.jsx
-      FeedbackSidebar.jsx
-      CommentCard.jsx
-      ReactionBar.jsx
-      AISummaryPanel.jsx
-      InviteButton.jsx
-      AnnotationCanvas.jsx   # SVG freehand draw layer (stretch goal)
-  lib/
-    supabase.js
-    mockAISummary.js
-  hooks/
-    useComments.js
-    useReactions.js
-    useProject.js
+    AppShell.tsx           # Header + single-layer nav + outlet
+    AuthPageLayout.tsx
+    ProtectedRoute.tsx
+  screens/
+    LoginPage/
+    Profile/
+    Accounts/TeamPage.tsx  # Org/team placeholder
+    MvpLiveReview/
+      pages/               # MVPReviewHome, ReviewSession, MagicLinkJoin
+      components/          # AppViewer, FeedbackSidebar, etc.
+      hooks/
+  contexts/AuthContext.tsx
+  lib/supabase.ts
 ```
+
+## Routes
+
+- `/` — project dashboard
+- `/project/:projectId` — review session
+- `/join/:projectId/:token` — guest join (public)
+- `/accounts` — team placeholder (future org/RBAC)
+- `/profile` — account
+- `/login`, `/auth/callback`
 
 ## Database schema (Supabase)
 
 ### projects
-- id: uuid PK
-- name: text (required)
-- url: text (the live URL to review)
-- description: text (optional)
-- created_by: text
-- status: text — 'active' | 'archived' (default: 'active')
-- invite_token: text (unique, for magic links)
-- created_at: timestamp
+
+- id, name, url, description, created_by, status, invite_token, checklist_checked_ids, created_at
 
 ### comments
-- id: uuid PK
-- project_id: uuid FK → projects.id
-- author_name: text
-- text: text
-- x_percent: float (pin X as % of iframe width)
-- y_percent: float (pin Y as % of iframe height)
-- page_url: text (URL inside iframe)
-- status: text — 'open' | 'resolved' (default: 'open')
-- annotation_data: jsonb (SVG path data, nullable)
-- created_at: timestamp
+
+- id, project_id, author_name, text, x_percent, y_percent, page_url, status, comment_type, parent_comment_id, annotation_data, created_at
 
 ### reactions
-- id: uuid PK
-- comment_id: uuid FK → comments.id
-- author_name: text
-- emoji: text — one of: 👍 ❌ ❓ 💡
-- created_at: timestamp
 
-## Key behaviours
+- id, comment_id, author_name, emoji, created_at
 
-### AppViewer (most important component)
-- Renders project URL in an `<iframe>`
-- Transparent `<div>` overlay sits on top to capture clicks
-- On click: drop a numbered pin at (x%, y%) coordinates + open CommentPopover
-- Pin coordinates stored as percentages (not px) for responsiveness
-- SVG `<canvas>` layer on top for freehand annotations (draw mode)
-- Pins link bidirectionally with sidebar: hover pin → highlight comment, hover comment → highlight pin
+RLS is **disabled** in Phase 1. Phase 2 adds `organizations`, `organization_members`, and RLS.
 
-### Realtime
-- Subscribe to Supabase Realtime on `comments` and `reactions` for the current project_id
-- New comments slide in from right in sidebar (Motion animation)
-- Reactions update count immediately (optimistic UI — don't wait for Supabase)
+## Auth
 
-### Magic link flow
-- Creator clicks "Invite Reviewers" → generates /mvp-review/join/{projectId}/{token}
-- Reviewer opens link → enters name → stored in localStorage → redirected to ReviewSession
-- No account needed for guest reviewers
+- Creators: email/password + magic link (Supabase OTP)
+- Guests: name on join page → `localStorage.reviewer_name` → review session
+- No Google OAuth in Phase 1
 
-### AI Summary (MOCKED — not a live API call)
-- Button triggers 1.5s loading spinner
-- Returns hardcoded but realistic formatted summary
-- Staggered fade-in per section (Critical Issues → Suggestions → Positives)
-- Architecture is API-ready: the mock lives in lib/mockAISummary.js and can be swapped for a real fetch() in one line
+## Build order (historical)
 
-## Design principles
-- Match SOP portal aesthetic: clean white, minimal borders, card-based
-- Amber/orange accent colour for pins and active states (matches SOP brand)
-- Tool-like feel, not marketing-site feel — think Linear, Figma, Raycast
-- Micro-animations on: pin drop (spring scale), comment arrival (slide from right), resolve (fade + strikethrough), AI summary sections (staggered fade)
-- All animations wrap in `prefers-reduced-motion` media query
+1. Supabase schema
+2. Routing + AppShell
+3. Projects dashboard + create modal
+4. AppViewer + pins + comments
+5. Realtime sidebar
+6. Magic link guests
+7. Reactions, AI summary mock, polish
 
-## What's NOT in scope (do not build)
-- Session replay
-- Browser extension
-- Real AI API integration
-- Email notifications
-- Mobile responsiveness
-- User authentication (use SOP portal session — don't rebuild auth)
+## Future scope
 
-## Build order
-1. Supabase tables + Realtime setup
-2. Project scaffold + routing
-3. Project dashboard + Create modal
-4. AppViewer: iframe + overlay + click-to-pin + CommentPopover
-5. FeedbackSidebar: comment list + Realtime sync + resolve toggle
-6. Magic link: invite generation + guest join flow
-7. Emoji reactions
-8. AI Summary mock
-9. Pin ↔ sidebar hover linking + visual polish
-10. Freehand annotations (if time permits)
+See `docs/mvp-review-roadmap.md` and `docs/mvp-review-jira-handoff-future-state.md`.
 
-## Hackathon scoring weights
-- Innovation & Creativity: 25%
-- Technical Implementation: 20%
-- Business Impact: 20%
-- Use of AI Tools: 20%
-- Presentation & Demo: 15%
+## Demo moment
 
-## Demo showstopper moment
-Open two browser tabs — one as creator, one as guest via magic link. Drop a comment in one tab. Watch it appear instantly in the other. This is the moment that wins the room.
+Two tabs: creator signed in, guest via `/join/...`. Drop a comment in one tab; it appears in the other via Realtime.

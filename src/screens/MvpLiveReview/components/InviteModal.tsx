@@ -16,7 +16,7 @@ export function InviteModal({ projectId, inviteToken }: InviteModalProps) {
 
   const inviteUrl =
     inviteToken && projectId
-      ? `${window.location.origin}/mvp-review/join/${projectId}/${inviteToken}`
+      ? `${window.location.origin}/join/${projectId}/${inviteToken}`
       : "";
 
   const copy = useCallback(async () => {
