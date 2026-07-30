@@ -1,7 +1,7 @@
-# MVP Live Review - Jira Handoff (Future State)
+# Markd - Jira Handoff (Future State)
 
 ## Scope
-This document defines the future Jira integration model for MVP Live Review.
+This document defines the future Jira integration model for Markd.
 
 Out of scope for the current build:
 - Jira auth implementation

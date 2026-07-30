@@ -1,11 +1,11 @@
-# Contributing to the SpaceStation - LPL's Operations Portal
+# Contributing to Markd
 
 This guide is everything you need to work on your assigned tool. Read it once before you start — it covers setup, daily workflow, database changes, testing, and how to open a PR.
 
 ## Basics
 
-- Right now this SpaceStation application is hosted on **Netlify** (hosting as a service) with database on **Supabase** (database as a service). 
-- Code is stored on **GitHub** - LPL's Code Repository
+- Right now Markd is hosted on **Netlify** (hosting as a service) with database on **Supabase** (database as a service).
+- Code is stored on **GitHub** for this project repository.
 - It is mandatory to develop new functionality and features using Cursor or Cusrosr Code. In case there is an exception needed, please speak to Gaurav B.
 
 ---
@@ -42,9 +42,9 @@ Implement a clear naming convention for new branches: The branch name should sta
 | Tool                  | Owner    | Git Branch                         | Supabase Branch               |
 | --------------------- | -------- | ---------------------------------- | ----------------------------- |
 | Orbitfy PrepStream    | Abbas    | `feature/an/orbitfy-prepstream`    | `sb-an-orbitfy-prepstream`    |
-| LPL Configurator      | Vishakha | `feature/vn/lpl-configurator`      | `sb-vn-lpl-configurator`      |
+| Configurator          | Vishakha | `feature/vn/configurator`          | `sb-vn-configurator`          |
 | Orbitfy Zip           | Ayush    | `feature/am/orbitfy-zip`           | `sb-am-orbitfy-zip`           |
-| MVP Live Review Tool  | Prabhat  | `feature/pm/mvp-live-review`       | `sb-pm-mvp-live-review`       |
+| Markd                | Prabhat  | `feature/pm/markd`                 | `sb-pm-markd`                 |
 | Orbitfy QLock         | Matthew  | `feature/mw/orbitfy-qlock`         | `sb-mw-orbitfy-qlock`         |
 | Dataset Talking Agent | Kumar    | `feature/ks/dataset-talking-agent` | `sb-ks-dataset-talking-agent` |
 
@@ -67,8 +67,8 @@ Before you start, make sure you have the following installed on your machine:
 
 ```bash
 # Clone the develop branch from the repo
-git clone -b develop https://github.com/LittlePlaceLabs/lpl-sop-portal.git
-cd lpl-sop-portal
+git clone -b develop https://github.com/<your-org>/markd.git
+cd markd
 
 # Install dependencies
 npm install
@@ -135,7 +135,7 @@ You only need to do this once per machine.
 npm run dev
 ```
 
-Open the portal in your browser. You should see two green pills in the bottom-right corner — **"local"** (Netlify deploy) and **"local"** (database). This confirms your environment is set up correctly and you are connected to the right database.
+Open Markd in your browser. You should see two green pills in the bottom-right corner — **"local"** (Netlify deploy) and **"local"** (database). This confirms your environment is set up correctly and you are connected to the right database.
 
 ### Step 5 — Open Cursor and paste your first prompt
 
@@ -157,7 +157,7 @@ git fetch origin
 git merge origin/develop
 ```
 
-Do this at the start of every work session. It ensures your branch stays up to date if the shared portal code has changed.
+Do this at the start of every work session. It ensures your branch stays up to date if the shared app code has changed.
 
 ### 2. Read the design system before writing any UI
 
@@ -224,7 +224,7 @@ Push often. Small, frequent commits are easier to review and safer to merge.
 
 ### 5. Open a Pull Request when your tool is ready
 
-1. Go to [github.com/LittlePlaceLabs/lpl-sop-portal](https://github.com/LittlePlaceLabs/lpl-sop-portal)
+1. Go to your Markd repository on GitHub
 2. Click **"Compare & pull request"** for your branch
 3. Ensure the base branch is set to `**develop`** (not `main`)
 4. Write a short description of what your tool does and any database changes it makes
@@ -298,7 +298,7 @@ Open `.env.local`, copy the subdomain from `VITE_SUPABASE_URL`, then run:
 # Extract your ref from: https://<YOUR-BRANCH-REF>.supabase.co
 supabase link --project-ref <YOUR-BRANCH-REF>
 
-# Example for the MVP Live Review branch:
+# Example for the Markd branch:
 supabase link --project-ref xawcuzjhvgwipibpsphe
 ```
 
@@ -351,7 +351,7 @@ This applies to everything: adding columns, changing defaults, inserting new see
 
 ## Testing
 
-The portal has automated unit tests and a CI pipeline. Every Pull Request must pass three checks before it can be merged.
+Markd has automated unit tests and a CI pipeline. Every Pull Request must pass three checks before it can be merged.
 
 ### What the CI checks
 
@@ -394,7 +394,7 @@ Tests are written using [Vitest](https://vitest.dev/) and [React Testing Library
 
 ## Environment Indicator
 
-Two small pills appear in the bottom-right corner of the portal — one for the Netlify deploy context (which branch is deployed) and one for the database it is connected to. They are visible on both the login page and the dashboard.
+Two small pills appear in the bottom-right corner of Markd — one for the Netlify deploy context (which branch is deployed) and one for the database it is connected to. They are visible on both the login page and the dashboard.
 
 
 | Colour | Environments                                     |

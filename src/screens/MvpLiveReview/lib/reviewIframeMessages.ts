@@ -1,5 +1,5 @@
 /**
- * postMessage protocol for iframe URL sync between the MVP Review portal (parent)
+ * postMessage protocol for iframe URL sync between Markd (parent, legacy source preserved for compatibility)
  * and embedded apps (child). Child apps post route changes; parent updates currentPageUrl.
  */
 

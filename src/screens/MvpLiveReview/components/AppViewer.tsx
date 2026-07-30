@@ -7,12 +7,14 @@ import {
   useState,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { MessageSquarePlus, Pencil, Pen, Radio, X } from "lucide-react";
+import { AlertTriangle, MessageSquarePlus, Pencil, Pen, Radio, X } from "lucide-react";
+import toast from "react-hot-toast";
 import type { AnnotationPath, Comment, CommentCreateInput, PendingPin } from "../types";
 import { CommentPopover } from "./CommentPopover";
 import { PinMarker } from "./PinMarker";
 import { PinThreadPopover } from "./PinThreadPopover";
 import { AnnotationCanvas } from "./AnnotationCanvas.tsx";
+import { isLikelyBlockedEmbedUrl } from "../lib/embedHosts";
 import {
   createParentReadyMessage,
   getTrustedOrigin,
@@ -26,6 +28,7 @@ const DRAW_COLORS: { hex: string; label: string }[] = [
 ];
 
 const FALLBACK_HOSTS = new Set(["example.com", "www.example.com"]);
+const EMBED_PROBE_MS = 2500;
 
 function isFallbackPageUrl(u: string | undefined): boolean {
   if (!u) return true;
@@ -74,6 +77,7 @@ export interface AppViewerProps {
   screenOnlyMode: boolean;
   onCurrentPageChange: (url: string) => void;
   comments: Comment[];
+  currentUser: string;
   getReplies: (parentId: string) => Comment[];
   onCommentAdd: (data: CommentCreateInput) => void | Promise<void>;
   onThreadReply: (parent: Comment, text: string) => void | Promise<void>;
@@ -91,6 +95,7 @@ export function AppViewer({
   screenOnlyMode,
   onCurrentPageChange,
   comments,
+  currentUser,
   getReplies,
   onCommentAdd,
   onThreadReply,
@@ -135,6 +140,11 @@ export function AppViewer({
   const drawIsDrawingRef = useRef(false);
   const drawPathRef = useRef<string | null>(null);
   const previousModeRef = useRef<"navigate" | "comment" | "draw">("navigate");
+  const prevPinIdsRef = useRef<Set<string>>(new Set());
+  const blockedToastShownRef = useRef(false);
+  const [iframeLoading, setIframeLoading] = useState(true);
+  const [iframeBlocked, setIframeBlocked] = useState(false);
+  const [sonarPinIds, setSonarPinIds] = useState<Set<string>>(() => new Set());
 
   const trustedOrigin = useMemo(
     () => getTrustedOrigin(projectUrl),
@@ -160,7 +170,49 @@ export function AppViewer({
     };
   }, [trustedOrigin, onCurrentPageChange]);
 
+  useEffect(() => {
+    setIframeLoading(true);
+    const knownBlocked = isLikelyBlockedEmbedUrl(projectUrl);
+    setIframeBlocked(knownBlocked);
+    blockedToastShownRef.current = false;
+    if (knownBlocked && !blockedToastShownRef.current) {
+      blockedToastShownRef.current = true;
+      toast.error(
+        "This site blocks iframe previews. Try a Netlify or Vercel deploy URL.",
+        { duration: 5000 },
+      );
+    }
+  }, [projectUrl]);
+
+  useEffect(() => {
+    if (iframeBlocked || !projectUrl) return;
+    const timer = window.setTimeout(() => {
+      const frame = iframeRef.current;
+      if (!frame) return;
+      try {
+        // Same-origin: if we can read the document, treat as loaded successfully.
+        const doc = frame.contentDocument;
+        if (doc && doc.location.href === "about:blank") {
+          setIframeBlocked(true);
+          if (!blockedToastShownRef.current) {
+            blockedToastShownRef.current = true;
+            toast.error(
+              "This site blocked embedding. Try a preview URL that allows iframes.",
+              { duration: 5000 },
+            );
+          }
+        }
+      } catch {
+        // Cross-origin after load usually means content rendered — leave alone.
+        // If still showing the browser chrome "refused to connect", onLoad may
+        // still fire; we only mark known hosts + about:blank as blocked.
+      }
+    }, EMBED_PROBE_MS);
+    return () => window.clearTimeout(timer);
+  }, [projectUrl, iframeBlocked]);
+
   const handleIframeLoad = useCallback(() => {
+    setIframeLoading(false);
     if (!trustedOrigin || !iframeRef.current?.contentWindow) return;
     try {
       iframeRef.current.contentWindow.postMessage(
@@ -300,12 +352,33 @@ export function AppViewer({
       comments.filter(
         (c) =>
           !c.parent_comment_id &&
-          c.status === "open" &&
           !(Array.isArray(c.annotation_data) && c.annotation_data.length > 0) &&
           (!screenOnlyMode || matchesCurrentPage(c, currentPageUrl, projectUrl)),
       ),
     [comments, currentPageUrl, projectUrl, screenOnlyMode],
   );
+
+  useEffect(() => {
+    const currentIds = new Set(pinComments.map((c) => c.id));
+    const newIds = [...currentIds].filter((id) => !prevPinIdsRef.current.has(id));
+    if (newIds.length > 0) {
+      setSonarPinIds((prev) => {
+        const next = new Set(prev);
+        newIds.forEach((id) => next.add(id));
+        return next;
+      });
+      const timer = window.setTimeout(() => {
+        setSonarPinIds((prev) => {
+          const next = new Set(prev);
+          newIds.forEach((id) => next.delete(id));
+          return next;
+        });
+      }, 650);
+      prevPinIdsRef.current = currentIds;
+      return () => window.clearTimeout(timer);
+    }
+    prevPinIdsRef.current = currentIds;
+  }, [pinComments]);
 
   // Annotations are always page-scoped regardless of the screenOnlyMode toggle —
   // a stroke drawn on the login page has no meaning on a different route.
@@ -696,12 +769,54 @@ export function AppViewer({
           onPointerLeave={handleOverlayPointerLeave}
         />
 
+        {iframeLoading && !iframeBlocked ? (
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-1 overflow-hidden bg-amber-100">
+            <div className="h-full w-1/3 animate-pulse bg-amber-400" />
+          </div>
+        ) : null}
+
+        {iframeBlocked ? (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/95 p-6">
+            <div className="max-w-sm rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+              <AlertTriangle
+                className="mx-auto mb-3 h-8 w-8 text-amber-500"
+                strokeWidth={1.75}
+              />
+              <p className="text-sm font-medium text-slate-900">
+                This site blocked embedding
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                Many sites (Anthropic, Google, banks) set X-Frame-Options or CSP
+                so they can&apos;t open inside Markd. Use a Netlify or Vercel
+                preview URL, or your own localhost app.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={openUrlEdit}
+                  className="rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 transition hover:bg-amber-500"
+                >
+                  Try another URL
+                </button>
+                <a
+                  href={projectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 transition hover:bg-slate-50"
+                >
+                  Open in new tab
+                </a>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {commentOn && commentCursor ? (
           <div
             className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
             style={{ left: commentCursor.x, top: commentCursor.y }}
           >
-            <span className="block h-5 w-5 rounded-full rounded-bl-none bg-amber-400 shadow-md" />
+            <span className="block h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white shadow-sm" />
           </div>
         ) : null}
 
@@ -713,7 +828,7 @@ export function AppViewer({
           />
         )}
 
-        {commentOn ? (
+        {mode !== "draw" ? (
           <div className="pointer-events-none absolute inset-0 z-20">
             {pinComments.map((comment) => (
               <PinMarker
@@ -721,11 +836,13 @@ export function AppViewer({
                 comment={comment}
                 index={pinOrder.get(comment.id) ?? 0}
                 isHighlighted={hoveredCommentId === comment.id}
+                showSonarRing={sonarPinIds.has(comment.id)}
                 onMouseEnter={() => onPinHover?.(comment.id)}
                 onMouseLeave={() => onPinLeave?.()}
                 onClick={() => {
                   setActivePinId(comment.id);
                   setPendingPin(null);
+                  if (mode === "navigate") setMode("comment");
                 }}
               />
             ))}
@@ -756,6 +873,7 @@ export function AppViewer({
             xPercent={pendingPin.xPercent}
             yPercent={pendingPin.yPercent}
             pageUrl={currentPageUrl}
+            authorName={currentUser}
             onSubmit={handlePopoverSubmit}
             onClose={() => setPendingPin(null)}
           />
@@ -768,6 +886,7 @@ export function AppViewer({
             xPercent={pendingAnnotation.xPercent}
             yPercent={pendingAnnotation.yPercent}
             pageUrl={currentPageUrl}
+            authorName={currentUser}
             onSubmit={handleAnnotationPopoverSubmit}
             onClose={() => setPendingAnnotation(null)}
           />

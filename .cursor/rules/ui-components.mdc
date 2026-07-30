@@ -4,7 +4,7 @@ globs: ["src/components/mvp-review/**/*.jsx", "src/pages/**/*.jsx"]
 alwaysApply: false
 ---
 
-# UI Component Standards — MVP Live Review Tool
+# UI Component Standards — Markd
 
 ## Component rules
 - Functional components only. No class components.

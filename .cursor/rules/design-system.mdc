@@ -4,7 +4,7 @@ globs: **/*.tsx, **/*.ts, **/*.css
 alwaysApply: true
 ---
 
-# Design System — LPL SOP Portal
+# Design System — Markd
 
 **Before making any UI change, consult the `/design` folder at the project root.**
 

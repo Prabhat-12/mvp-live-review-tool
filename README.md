@@ -1,6 +1,6 @@
-# MVP Live Review Tool
+# Markd
 
-Live feedback and annotation on deployed URLs. Pin comments, draw on screen, and sync reviews in real time.
+Pin feedback directly on the live app. In real time.
 
 ## Stack
 

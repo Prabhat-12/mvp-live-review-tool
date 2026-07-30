@@ -59,6 +59,7 @@ export interface FeedbackSidebarProps {
   onCopyCommentLink: (
     comment: Comment,
   ) => "success" | "manual" | "error" | Promise<"success" | "manual" | "error">;
+  onProjectNameChange?: (name: string) => void | Promise<void>;
 }
 
 function initialsFromName(name: string) {
@@ -95,14 +96,34 @@ export function FeedbackSidebar({
   isCollapsed,
   onToggleCollapse,
   onCopyCommentLink,
+  onProjectNameChange,
 }: FeedbackSidebarProps) {
   const [filter, setFilter] = useState<CommentFilter>("all");
   const [typeFilter, setTypeFilter] = useState<CommentTypeFilter>("all");
   const [showTypeMenu, setShowTypeMenu] = useState(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const [showChecklist, setShowChecklist] = useState(false);
+  const [editingProjectName, setEditingProjectName] = useState(false);
+  const [projectNameDraft, setProjectNameDraft] = useState(projectName);
+  const projectNameInputRef = useRef<HTMLInputElement>(null);
   const typeMenuRef = useRef<HTMLDivElement>(null);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editingProjectName) setProjectNameDraft(projectName);
+  }, [projectName, editingProjectName]);
+
+  useEffect(() => {
+    if (!editingProjectName) return;
+    projectNameInputRef.current?.select();
+  }, [editingProjectName]);
+
+  const commitProjectName = () => {
+    const trimmed = projectNameDraft.trim();
+    setEditingProjectName(false);
+    if (!trimmed || trimmed === projectName) return;
+    void Promise.resolve(onProjectNameChange?.(trimmed));
+  };
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -277,9 +298,46 @@ export function FeedbackSidebar({
           <div className="flex-shrink-0 border-b border-slate-200 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-semibold text-slate-900">
-                  {projectName}
-                </h2>
+                {editingProjectName && onProjectNameChange ? (
+                  <input
+                    ref={projectNameInputRef}
+                    type="text"
+                    value={projectNameDraft}
+                    onChange={(e) => setProjectNameDraft(e.target.value)}
+                    onBlur={commitProjectName}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitProjectName();
+                      if (e.key === "Escape") {
+                        setProjectNameDraft(projectName);
+                        setEditingProjectName(false);
+                      }
+                    }}
+                    aria-label="Edit project name"
+                    className="w-full rounded-lg border border-amber-400 bg-white px-2 py-1 text-sm font-semibold text-slate-900 outline-none"
+                  />
+                ) : (
+                  <h2
+                    className={[
+                      "truncate text-sm font-semibold text-slate-900",
+                      onProjectNameChange ? "cursor-pointer rounded px-1 hover:bg-slate-50" : "",
+                    ].join(" ")}
+                    onClick={() => {
+                      if (!onProjectNameChange) return;
+                      setEditingProjectName(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (!onProjectNameChange) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setEditingProjectName(true);
+                      }
+                    }}
+                    role={onProjectNameChange ? "button" : undefined}
+                    tabIndex={onProjectNameChange ? 0 : undefined}
+                  >
+                    {projectName}
+                  </h2>
+                )}
                 <a
                   href={liveUrl}
                   target="_blank"

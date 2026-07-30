@@ -1,8 +1,9 @@
-import { useEffect, useId, useState, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../lib/supabase";
+import { isLikelyBlockedEmbedHost } from "../lib/embedHosts";
 
 type CreateProjectModalProps = {
   isOpen: boolean;
@@ -66,15 +67,31 @@ export function CreateProjectModal({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (!isOpen) {
-      setName("");
+    if (isOpen) {
       setUrl("");
-      setDescription("");
-      setNameError("");
-      setUrlError("");
-      setSubmitting(false);
+      return;
     }
+    setName("");
+    setUrl("");
+    setDescription("");
+    setNameError("");
+    setUrlError("");
+    setSubmitting(false);
   }, [isOpen]);
+
+  const embedWarning = useMemo(() => {
+    const normalized = parseHttpUrl(url);
+    if (!normalized) return null;
+    try {
+      const host = new URL(normalized).hostname;
+      if (isLikelyBlockedEmbedHost(host)) {
+        return "This site typically blocks iframe previews (X-Frame-Options / CSP). Netlify or Vercel preview URLs work best.";
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }, [url]);
 
   const fadeTransition = reduceMotion
     ? { duration: 0 }
@@ -97,7 +114,7 @@ export function CreateProjectModal({
 
     const normalizedUrl = parseHttpUrl(url);
     if (!normalizedUrl) {
-      setUrlError("Enter a valid URL (https://…).");
+      setUrlError("Please enter a valid URL including https://");
       return;
     }
 
@@ -105,14 +122,12 @@ export function CreateProjectModal({
     try {
       parsedUrl = new URL(normalizedUrl);
     } catch {
-      setUrlError("Enter a valid URL (https://…).");
+      setUrlError("Please enter a valid URL including https://");
       return;
     }
 
     if (!isAcceptableReviewUrl(parsedUrl)) {
-      setUrlError(
-        "Enter a full URL with a domain (e.g. https://preview.example.com) or http://localhost:3000.",
-      );
+      setUrlError("Please enter a valid URL including https://");
       return;
     }
 
@@ -141,6 +156,12 @@ export function CreateProjectModal({
     }
 
     if (data?.id) {
+      if (isLikelyBlockedEmbedHost(parsedUrl.hostname)) {
+        toast(
+          "Project created. This URL may not load in the preview — try a Netlify or Vercel deploy.",
+          { duration: 5000 },
+        );
+      }
       onClose();
       onCreated(data.id as string);
     }
@@ -223,6 +244,16 @@ export function CreateProjectModal({
                     disabled={submitting}
                     autoComplete="off"
                   />
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                    The site must allow iframe embedding. Preview deployments
+                    (Netlify, Vercel) work best. Sites like Google, Anthropic,
+                    and most banks block previews.
+                  </p>
+                  {embedWarning ? (
+                    <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-slate-800">
+                      {embedWarning}
+                    </p>
+                  ) : null}
                   {urlError ? (
                     <p className="mt-1 text-xs text-red-800">{urlError}</p>
                   ) : null}

@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Profile } from "./screens/Profile/Profile";
 import { LoginPage } from "./screens/LoginPage/LoginPage";
 import { TeamPage } from "./screens/Accounts/TeamPage";
+import { TeamInviteJoin } from "./screens/Accounts/TeamInviteJoin";
 import { MVPReviewHome } from "./screens/MvpLiveReview/pages/MVPReviewHome.tsx";
 import { ReviewSession } from "./screens/MvpLiveReview/pages/ReviewSession.tsx";
 import { MagicLinkJoin } from "./screens/MvpLiveReview/pages/MagicLinkJoin.tsx";
@@ -115,6 +116,7 @@ createRoot(document.getElementById("app") as HTMLElement).render(
             <Route index element={<MVPReviewHome />} />
             <Route path="project/:projectId" element={<ReviewSession />} />
             <Route path="accounts" element={<TeamPage />} />
+            <Route path="accounts/join/:token" element={<TeamInviteJoin />} />
             <Route path="profile" element={<Profile />} />
           </Route>
         </Routes>

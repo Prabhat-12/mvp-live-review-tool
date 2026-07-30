@@ -1,4 +1,4 @@
-# MVP Live Review Tool — Product Roadmap
+# Markd — Product Roadmap
 
 ## Phase 1 (current)
 
@@ -103,4 +103,4 @@ erDiagram
 3. Auth: enable Email; disable Google; set Site URL + redirect URLs (`/auth/callback`).
 4. Enable Realtime on `comments` and `reactions` (included in migration).
 
-Do **not** apply `portal_users` or other LPL portal migrations.
+Do **not** apply legacy `portal_users` or other pre-standalone portal migrations.

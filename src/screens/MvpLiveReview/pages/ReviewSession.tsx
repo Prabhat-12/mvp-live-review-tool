@@ -18,8 +18,9 @@ import { useReactions } from "../hooks/useReactions";
 import type { Project } from "../hooks/useProject";
 import type { Comment, CommentCreateInput } from "../types";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase";
+import { DEMO_PROJECT_URL } from "../lib/demoConfig";
 
-const FALLBACK_PROJECT_URL = "https://example.com";
+const FALLBACK_PROJECT_URL = DEMO_PROJECT_URL;
 
 const INVALID_PAGE_URLS = new Set([
   "example.com",
@@ -208,38 +209,58 @@ export function ReviewSession() {
   );
 
   useEffect(() => {
+    if (!user) return;
+    if (typeof localStorage === "undefined") return;
+    localStorage.removeItem("reviewer_name");
+  }, [user]);
+
+  useEffect(() => {
     if (!projectId) return;
     if (!supabaseLive) {
       setPresenceUsers([currentUser]);
       return;
     }
+    const presenceKey = user?.id
+      ? `user:${user.id}`
+      : `guest:${currentUser}`;
     const channel = supabase.channel(`mvp-review-presence:${projectId}`, {
-      config: { presence: { key: currentUser } },
+      config: { presence: { key: presenceKey } },
     });
     channel
       .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState<Record<string, unknown>>();
-        const names = new Set<string>();
-        Object.values(state).forEach((entries) => {
+        const state = channel.presenceState<{
+          name?: string;
+          userId?: string;
+        }>();
+        const byKey = new Map<string, string>();
+        Object.entries(state).forEach(([key, entries]) => {
           entries.forEach((entry) => {
             const name =
               typeof entry?.name === "string" && entry.name.trim()
                 ? entry.name.trim()
                 : currentUser;
-            names.add(name);
+            const dedupeKey =
+              typeof entry?.userId === "string" && entry.userId
+                ? `user:${entry.userId}`
+                : key;
+            byKey.set(dedupeKey, name);
           });
         });
-        setPresenceUsers([...names]);
+        setPresenceUsers([...byKey.values()]);
       })
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED") {
-          await channel.track({ name: currentUser, at: new Date().toISOString() });
+          await channel.track({
+            name: currentUser,
+            userId: user?.id ?? null,
+            at: new Date().toISOString(),
+          });
         }
       });
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [projectId, supabaseLive, currentUser]);
+  }, [projectId, supabaseLive, currentUser, user?.id]);
 
   const getReplies = useCallback(
     (parentId: string) => {
@@ -365,7 +386,7 @@ export function ReviewSession() {
   useEffect(() => {
     if (!project?.name) return;
     const prev = document.title;
-    document.title = `${project.name} — MVP Live Review`;
+    document.title = `Markd · ${project.name}`;
     return () => {
       document.title = prev;
     };
@@ -378,22 +399,26 @@ export function ReviewSession() {
         currentPageUrl.trim();
       // Never persist the fallback placeholder as a page URL.
       const page = isFallbackUrl(candidate) ? undefined : candidate;
+      const payload: CommentCreateInput = {
+        ...data,
+        author_name: data.author_name?.trim() || currentUser,
+        page_url: page,
+      };
       if (supabaseLive) {
-        const { error } = await addComment({ ...data, page_url: page });
+        const { error } = await addComment(payload);
         if (error) toast.error(error.message);
         return;
       }
       setDemoComments((prev) => [
         {
-          ...data,
-          page_url: page,
+          ...payload,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
         },
         ...prev,
       ]);
     },
-    [supabaseLive, addComment, currentPageUrl],
+    [supabaseLive, addComment, currentPageUrl, currentUser],
   );
 
   const handleThreadReply = useCallback(
@@ -459,6 +484,26 @@ export function ReviewSession() {
       );
     },
     [supabaseLive, resolveComment],
+  );
+
+  const handleProjectNameChange = useCallback(
+    async (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed || !projectId) return;
+      setProject((prev) => (prev ? { ...prev, name: trimmed } : prev));
+      setSessionProjectTitle(trimmed);
+      if (!isSupabaseConfigured) return;
+      const { error } = await supabase
+        .from("projects")
+        .update({ name: trimmed })
+        .eq("id", projectId);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Project name updated");
+    },
+    [projectId, setSessionProjectTitle],
   );
 
   const handleToggleEmoji = useCallback(
@@ -583,6 +628,7 @@ export function ReviewSession() {
                 screenOnlyMode={screenOnlyMode}
                 onCurrentPageChange={setCurrentPageUrl}
                 comments={comments}
+                currentUser={currentUser}
                 getReplies={getReplies}
                 onCommentAdd={handleCommentAdd}
                 onThreadReply={handleThreadReply}
@@ -627,6 +673,7 @@ export function ReviewSession() {
             isCollapsed={sidebarCollapsed}
             onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
             onCopyCommentLink={copyCommentLink}
+            onProjectNameChange={handleProjectNameChange}
           />
         </div>
       ) : null}

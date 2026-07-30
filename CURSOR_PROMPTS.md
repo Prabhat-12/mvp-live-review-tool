@@ -1,4 +1,4 @@
-# Cursor Prompt Library — MVP Live Review Tool
+# Cursor Prompt Library — Markd
 > Copy-paste these prompts directly into Cursor at the start of each phase.
 > Always start by saying: "Read CLAUDE.md first, then do the following:"
 
@@ -15,7 +15,7 @@ Apply a short **designer lens** alongside each slice — without blocking core d
 - **Modals and overlays:** Escape to close, backdrop click, sensible focus; `aria-labelledby` / `aria-label` on icon-only controls.
 - **Feedback:** Toasts and inline errors that say *what* failed, not only "Error".
 - **Time:** Relative labels (`2h ago`) with full datetime in a `title` tooltip when useful.
-- **Portal consistency:** SOP shell (header, nav, breadcrumbs), card patterns (`rounded-xl border-slate-200`, `hover:border-amber-300 hover:shadow-sm`), **amber-400** primary CTAs per design system.
+- **Product consistency:** standalone Markd shell, card patterns (`rounded-xl border-slate-200`, `hover:border-amber-300 hover:shadow-sm`), **amber-400** primary CTAs per design system.
 - **Tokens and icons:** Follow `/design` and `.cursor/rules/design-system.mdc` — no raw hex when a Tailwind token exists; Lucide icons use `strokeWidth={1.75}`.
 - **Motion:** Respect `prefers-reduced-motion`; keep transitions subtle for tool UI.
 
@@ -68,7 +68,7 @@ Disable RLS on all three tables (internal tool, hackathon build).
 ```
 Read CLAUDE.md first, then do the following:
 
-Set up the base React project structure for the MVP Live Review Tool.
+Set up the base React project structure for Markd.
 
 1. Install dependencies:
    npm install @supabase/supabase-js motion lucide-react react-hot-toast clsx
@@ -79,11 +79,11 @@ Set up the base React project structure for the MVP Live Review Tool.
 
 4. Set up React Router with these routes:
    - / → MVPReviewHome
-   - /mvp-review → MVPReviewHome  
-   - /mvp-review/project/:projectId → ReviewSession
-   - /mvp-review/join/:projectId/:token → MagicLinkJoin
+   - / → MVPReviewHome  
+   - /project/:projectId → ReviewSession
+   - /join/:projectId/:token → MagicLinkJoin
 
-5. Create a basic layout wrapper that matches the SOP portal style — white background, clean sans-serif font, amber accent colour (#F59E0B).
+5. Create a basic layout wrapper that matches Markd's standalone style — white background, clean sans-serif font, amber accent colour (#F59E0B).
 
 Do not build any features yet — just scaffold and routing.
 ```
@@ -108,7 +108,7 @@ ProjectCard should display:
 - Comment count badge (amber)
 - Created date (gray, small)
 - Status badge (green for active, gray for archived)
-- Entire card is clickable → navigates to /mvp-review/project/:id
+- Entire card is clickable → navigates to /project/:id
 - Hover state: subtle shadow lift (shadow-md transition)
 
 CreateProjectModal should:
@@ -220,20 +220,20 @@ Build the magic link invite flow.
 
 InviteButton component:
 - "Invite Reviewers" button in sidebar header
-- On click: constructs URL = window.location.origin + /mvp-review/join/ + projectId + / + project.invite_token
+- On click: constructs URL = window.location.origin + /join/ + projectId + / + project.invite_token
 - Copies to clipboard using navigator.clipboard.writeText()
 - Shows success toast: "Invite link copied to clipboard!"
 
-MagicLinkJoin page (/mvp-review/join/:projectId/:token):
+MagicLinkJoin page (/join/:projectId/:token):
 - Fetches project by projectId from Supabase
 - Validates token matches project.invite_token — if not, show error state
 - Shows: project name, description, "You've been invited to review [project name]"
 - Single input: "Your name" 
 - "Start Reviewing" button
 - On submit: saves { name, projectId } to localStorage as 'reviewerSession'
-- Redirects to /mvp-review/project/:projectId
+- Redirects to /project/:projectId
 
-In ReviewSession: check localStorage for reviewerSession. If present, use that name as author_name for comments. If not, use SOP portal user name.
+In ReviewSession: check localStorage for reviewerSession. If present, use that name as author_name for comments. If not, use the signed-in creator name.
 
 Create all new files as .tsx, not .jsx.
 ```

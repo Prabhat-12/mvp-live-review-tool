@@ -1,6 +1,6 @@
-# MVP Live Review — Iframe URL Sync Protocol
+# Markd — Iframe URL Sync Protocol
 
-When an app is embedded in the MVP Live Review tool, the portal cannot read the iframe's URL due to cross-origin restrictions. This document describes a simple **postMessage** protocol that lets your app report route changes to the portal so pins and comments are automatically tagged to the correct page.
+When an app is embedded in Markd, the parent shell cannot read the iframe's URL due to cross-origin restrictions. This document describes the **postMessage** protocol Markd expects so pins and comments stay attached to the correct page.
 
 ## Quick Start (React Router v6)
 
@@ -22,7 +22,7 @@ function ReviewUrlBridge() {
         type: "route",
         url: window.location.href,
       },
-      "*", // or specify the portal origin for tighter security
+      "*", // or specify the Markd origin for tighter security in production
     );
   };
 
@@ -53,7 +53,7 @@ function ReviewUrlBridge() {
 // </BrowserRouter>
 ```
 
-That's it. The portal will update the URL field automatically whenever the route changes and after each iframe reload.
+That's it. Markd will update the URL field automatically whenever the route changes and after each iframe reload.
 
 ## Message Contract
 
@@ -208,17 +208,17 @@ watch(
 
 ### Target Origin
 
-The examples use `"*"` as the target origin for simplicity. For production, you can specify the portal origin:
+The examples use `"*"` as the target origin for simplicity. For production, you can specify the Markd origin. Note that the current protocol keeps the legacy source string `lpl-sop-mvp-review` for backward compatibility:
 
 ```ts
-window.parent.postMessage(payload, "https://your-sop-portal.example");
+window.parent.postMessage(payload, "https://your-markd.example");
 ```
 
 This prevents other sites from receiving the message if they happen to iframe your app.
 
-### Portal-Side Validation
+### Markd-Side Validation
 
-The portal validates:
+Markd validates:
 
 1. **Origin check:** The message's `event.origin` must match the project URL's origin.
 2. **Payload shape:** Must have correct `source`, `v`, and `type` fields.
@@ -229,17 +229,17 @@ The portal validates:
 ### URL not updating
 
 1. **Check if embedded:** The bridge only posts when `window.parent !== window`. Open DevTools and verify `window.parent` is different.
-2. **Check console errors:** Cross-origin errors may appear if the portal blocks the message (unlikely with correct origin).
+2. **Check console errors:** Cross-origin errors may appear if Markd blocks the message (unlikely with correct origin).
 3. **Verify payload shape:** Use DevTools → Application → postMessage to inspect sent messages.
 
 ### Pins still showing from wrong page
 
-1. **Existing comments:** Comments created before integration have the old URL. The portal shows pins tagged to the current URL only.
+1. **Existing comments:** Comments created before integration have the old URL. Markd shows pins tagged to the current URL only.
 2. **URL mismatch:** Ensure `window.location.href` matches what you expect (check trailing slashes, query params, etc.).
 
-### Portal shows "Manual" instead of "Live"
+### Markd shows "Manual" instead of "Live"
 
-The portal resets to "manual" when you edit the URL field by hand. Navigate in the embedded app or reload the iframe so your bridge sends a new message and restores "Live" status.
+Markd resets to "manual" when you edit the URL field by hand. Navigate in the embedded app or reload the iframe so your bridge sends a new message and restores "Live" status.
 
 ## Protocol Versioning
 
@@ -248,4 +248,4 @@ The `v` field allows future changes without breaking existing integrations:
 - **v1:** Current version, supports `route` messages only.
 - Future versions may add `ping`, `ready`, or other message types.
 
-The portal ignores messages with unsupported versions.
+Markd ignores messages with unsupported versions.

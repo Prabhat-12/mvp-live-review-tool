@@ -1,4 +1,4 @@
-# MVP Live Review Tool — Project Context
+# Markd — Project Context
 
 > Read this file at the start of every session. This is the source of truth.
 

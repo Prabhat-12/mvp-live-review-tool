@@ -49,7 +49,7 @@
 }
 
 @layer components {
-  /* MVP Live Review — white canvas + light grey dots (dashboard index only) */
+  /* Markd — white canvas + light grey dots (dashboard index only) */
   .mvp-dot-grid {
     position: relative;
     background-color: theme("colors.white");

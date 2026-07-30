@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, ExternalLink, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, Globe, RotateCcw, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../contexts/AuthContext";
@@ -17,6 +17,19 @@ function extractDomain(url: string) {
     return new URL(url).hostname;
   } catch {
     return url;
+  }
+}
+
+function isSameOriginPreview(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (typeof window !== "undefined" && parsed.origin === window.location.origin) {
+      return true;
+    }
+    const host = parsed.hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  } catch {
+    return true;
   }
 }
 
@@ -88,6 +101,7 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
   }, [project.id]);
 
   const isActive = project.status === "active";
+  const showIframePreview = !isSameOriginPreview(project.url);
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
   const creatorLabel =
     (typeof meta?.full_name === "string" && meta.full_name.trim()) ||
@@ -134,7 +148,7 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
   };
 
   return (
-    <div className="relative flex h-full w-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-300 hover:shadow-sm">
+    <div className="group relative flex h-full w-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-300">
       <div
         role="button"
         tabIndex={0}
@@ -182,19 +196,36 @@ export function ProjectCard({ project, onProjectUpdated }: ProjectCardProps) {
               )}
             </button>
           </div>
-          <iframe
-            src={project.url}
-            title={`Preview of ${project.name}`}
-            aria-hidden
-            tabIndex={-1}
-            className="pointer-events-none border-0"
-            style={{
-              width: "400%",
-              height: "400%",
-              transform: "scale(0.25)",
-              transformOrigin: "top left",
-            }}
-          />
+          {showIframePreview ? (
+            <iframe
+              src={project.url}
+              title={`Preview of ${project.name}`}
+              aria-hidden
+              tabIndex={-1}
+              loading="lazy"
+              className="pointer-events-none border-0"
+              style={{
+                width: "400%",
+                height: "400%",
+                transform: "scale(0.25)",
+                transformOrigin: "top left",
+              }}
+            />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center">
+              <Globe
+                className="h-6 w-6 text-slate-300"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              <p className="text-[11px] text-slate-400">
+                Live preview unavailable for local URLs
+              </p>
+              <p className="truncate text-xs font-medium text-slate-500">
+                {extractDomain(project.url)}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="flex w-full flex-col gap-1.5">

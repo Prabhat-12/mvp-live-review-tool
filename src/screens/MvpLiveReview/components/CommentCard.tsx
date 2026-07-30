@@ -122,12 +122,17 @@ export function CommentCard({
       layout
       ref={cardRef}
       initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-      animate={{ opacity: 1, x: 0 }}
+      animate={{ opacity: resolved ? 0.45 : 1, x: 0 }}
       exit={reduceMotion ? undefined : { opacity: 0, x: 24 }}
       transition={
         reduceMotion
           ? { duration: 0 }
-          : { type: "spring", stiffness: 420, damping: 32 }
+          : {
+              type: "spring",
+              stiffness: 420,
+              damping: 32,
+              opacity: { duration: 0.3, ease: "easeOut" },
+            }
       }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -201,7 +206,7 @@ export function CommentCard({
               <p
                 className={[
                   "mt-1 text-sm text-slate-700",
-                  resolved ? "line-through opacity-50" : "",
+                  resolved ? "line-through" : "",
                 ].join(" ")}
               >
                 {comment.text}

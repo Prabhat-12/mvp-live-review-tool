@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Activity, Plus } from "lucide-react";
+import { MarkdLogo } from "../../../components/MarkdLogo";
 import { ActivityFeed } from "../components/ActivityFeed";
 import { CreateProjectModal } from "../components/CreateProjectModal";
 import { ProjectCard } from "../components/ProjectCard";
@@ -96,19 +97,26 @@ export function MVPReviewHome() {
           ) : null}
 
           {!loading && !error && visibleProjects.length === 0 ? (
-            <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm">
+            <div className="flex min-h-[320px] flex-col items-center justify-center gap-5 rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
               {projects.length === 0 ? (
                 <>
-                  <p className="text-sm text-slate-500">
-                    No projects yet. Add a live URL and start reviewing.
-                  </p>
+                  <MarkdLogo variant="accent" size="lg" />
+                  <div className="max-w-md space-y-2">
+                    <p className="text-base font-semibold text-slate-900">
+                      Leave your mark on any live product.
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      Paste a live URL, invite your team, and pin comments directly on
+                      the app — reviewers join without an account.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setModalOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 hover:bg-amber-500"
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    New project
+                    Create your first project
                   </button>
                 </>
               ) : (

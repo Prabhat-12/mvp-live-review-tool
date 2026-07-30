@@ -50,7 +50,7 @@ export function InviteModal({ projectId, inviteToken }: InviteModalProps) {
         type="button"
         onClick={() => setOpen(true)}
         disabled={!inviteToken}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-amber-400 px-3 py-2 text-xs font-medium text-slate-900 transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Link2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
         Invite reviewers

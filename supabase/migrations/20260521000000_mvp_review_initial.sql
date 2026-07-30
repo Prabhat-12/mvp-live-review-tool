@@ -1,4 +1,4 @@
--- MVP Live Review Tool — initial schema (standalone product)
+-- Markd — initial schema (standalone product)
 -- RLS disabled for Phase 1; enable with organization_id policies in Phase 2.
 
 CREATE TABLE IF NOT EXISTS public.projects (

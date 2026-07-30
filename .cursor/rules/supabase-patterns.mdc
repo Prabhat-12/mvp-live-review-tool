@@ -4,7 +4,7 @@ globs: ["src/lib/supabase.js", "src/hooks/**/*.js"]
 alwaysApply: false
 ---
 
-# Supabase Patterns — MVP Live Review Tool
+# Supabase Patterns — Markd
 
 ## Client setup
 - Supabase client lives ONLY in `src/lib/supabase.js`. Import from there — never initialise a new client elsewhere.
@@ -41,10 +41,10 @@ useEffect(() => {
 - On error: revert local state and show toast error.
 
 ## Row Level Security
-- For the hackathon: RLS can be disabled on all tables (internal tool, no sensitive data).
+- For the hackathon: RLS can be disabled on all tables (portfolio demo, no sensitive data).
 - Note this in comments so it's not forgotten post-hackathon.
 
 ## Do not
-- Do not use Supabase auth — authentication is handled by the existing SOP portal.
+- Do use the existing Supabase auth flow configured for creators in this app.
 - Do not call `.subscribe()` at the module level — only inside useEffect hooks.
 - Do not use `.upsert()` for reactions — use separate insert/delete based on whether the reaction exists.

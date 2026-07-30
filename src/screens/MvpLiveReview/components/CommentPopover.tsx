@@ -94,6 +94,7 @@ export interface CommentPopoverProps {
   xPercent: number;
   yPercent: number;
   pageUrl: string;
+  authorName?: string;
   onSubmit: (data: CommentCreateInput) => void;
   onClose: () => void;
 }
@@ -107,6 +108,7 @@ export function CommentPopover({
   xPercent,
   yPercent,
   pageUrl,
+  authorName,
   onSubmit,
   onClose,
 }: CommentPopoverProps) {
@@ -179,10 +181,12 @@ export function CommentPopover({
 
   const submit = () => {
     const trimmed = text.trim();
-    const author_name =
+    const fromStorage =
       typeof localStorage !== "undefined"
-        ? localStorage.getItem(REVIEWER_STORAGE_KEY) ?? "Anonymous"
-        : "Anonymous";
+        ? localStorage.getItem(REVIEWER_STORAGE_KEY)?.trim()
+        : null;
+    const author_name =
+      (authorName && authorName.trim()) || fromStorage || "Anonymous";
     onSubmit({
       author_name,
       text: trimmed || TYPE_FALLBACK_TEXT[commentType],
