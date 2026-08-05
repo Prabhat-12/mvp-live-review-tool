@@ -1,5 +1,5 @@
 -- Markd — initial schema (standalone product)
--- RLS disabled for Phase 1; enable with organization_id policies in Phase 2.
+-- RLS policies: see 20260804120000_enable_rls_policies.sql
 
 CREATE TABLE IF NOT EXISTS public.projects (
   id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS public.reactions (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 
+-- RLS policies applied in 20260804120000_enable_rls_policies.sql
 ALTER TABLE public.projects  DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments  DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reactions DISABLE ROW LEVEL SECURITY;

@@ -15,12 +15,12 @@ export function AuthPageLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <div className="relative hidden min-h-screen flex-1 overflow-hidden bg-[#0a0a0f] sm:flex sm:items-center sm:justify-center">
-        <div className="relative flex w-full max-w-md flex-col gap-6 px-8 py-10">
+      <div className="relative hidden min-h-screen flex-1 overflow-hidden bg-[#060e1b] sm:flex sm:items-center sm:justify-center">
+        <div className="relative flex w-full flex-col items-center justify-center gap-20 py-10">
           <img
             src="/branding/signup-hero.png"
             alt=""
-            className="w-full max-w-md object-contain"
+            className="w-full object-contain"
             draggable={false}
           />
           <div className="text-left text-white">

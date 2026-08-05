@@ -1,4 +1,5 @@
--- Markd — organizations + team invites (Phase 1, RLS off)
+-- Markd — organizations + team invites
+-- RLS policies: see 20260804120000_enable_rls_policies.sql
 
 CREATE TABLE IF NOT EXISTS public.organizations (
   id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -37,6 +38,7 @@ CREATE INDEX IF NOT EXISTS organization_invites_token_idx
 CREATE INDEX IF NOT EXISTS organization_invites_org_id_idx
   ON public.organization_invites (org_id);
 
+-- RLS policies applied in 20260804120000_enable_rls_policies.sql
 ALTER TABLE public.organizations DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organization_members DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organization_invites DISABLE ROW LEVEL SECURITY;

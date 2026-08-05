@@ -59,7 +59,7 @@ src/
 
 - id, comment_id, author_name, emoji, created_at
 
-RLS is **disabled** in Phase 1. Phase 2 adds `organizations`, `organization_members`, and RLS.
+RLS is **enabled** on all public tables. Guest review still uses the anon key for comments/reactions; org tables are membership-scoped. Invite token lookup uses `get_organization_invite_by_token`.
 
 ## Auth
 

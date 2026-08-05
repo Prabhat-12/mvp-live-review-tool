@@ -10,18 +10,8 @@ type InviteRow = {
   org_id: string;
   email: string;
   status: string;
-  organizations:
-    | { name: string }
-    | { name: string }[]
-    | null;
+  org_name: string | null;
 };
-
-function orgNameFromInvite(invite: InviteRow | null): string {
-  const org = invite?.organizations;
-  if (!org) return "team";
-  if (Array.isArray(org)) return org[0]?.name ?? "team";
-  return org.name ?? "team";
-}
 
 export function TeamInviteJoin() {
   const { token } = useParams();
@@ -46,9 +36,7 @@ export function TeamInviteJoin() {
     let cancelled = false;
     setLoading(true);
     void supabase
-      .from("organization_invites")
-      .select("id, org_id, email, status, organizations(name)")
-      .eq("token", token)
+      .rpc("get_organization_invite_by_token", { p_token: token })
       .maybeSingle()
       .then(({ data, error: fetchErr }) => {
         if (cancelled) return;
@@ -57,15 +45,16 @@ export function TeamInviteJoin() {
           setError("Invite link is invalid or no longer active.");
           return;
         }
-        if (data.status !== "pending") {
+        const row = data as InviteRow;
+        if (row.status !== "pending") {
           setError(
-            data.status === "accepted"
+            row.status === "accepted"
               ? "This invite has already been accepted."
               : "This invite is no longer valid.",
           );
           return;
         }
-        setInvite(data as unknown as InviteRow);
+        setInvite(row);
         setError(null);
       });
 
@@ -116,7 +105,7 @@ export function TeamInviteJoin() {
     navigate("/accounts", { replace: true });
   };
 
-  const orgName = orgNameFromInvite(invite);
+  const orgName = invite?.org_name?.trim() || "team";
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-8 sm:px-6">
